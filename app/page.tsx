@@ -16,7 +16,7 @@ export default function Home() {
 
           <p className="mt-5 max-w-xl text-lg leading-8 text-sky-800/80">
             빠른 실행, 깔끔한 디자인, 믿을 수 있는 흐름까지.
-            CapsApp은 누구나 쉽게 사용할 수 있는 스마트한 첫 화면을 제공합니다.
+            CapsApp은 누구나 쉽게 사용할 수 있는 스마트한 시작 화면을 제공합니다.
           </p>
 
           <div className="mt-8 flex flex-col gap-4 sm:flex-row">
