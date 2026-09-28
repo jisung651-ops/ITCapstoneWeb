@@ -1,0 +1,109 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { GUIDES, HEALTH_DISCLAIMER, guideBySlug } from '@/lib/guides';
+import { AFFILIATE_DISCLOSURE, shopHref } from '@/lib/affiliate';
+import { CalorieCalculator } from '@/components/CalorieCalculator';
+
+export function generateStaticParams() {
+  return GUIDES.map((g) => ({ slug: g.slug }));
+}
+
+export async function generateMetadata({ params }: PageProps<'/guides/[slug]'>): Promise<Metadata> {
+  const { slug } = await params;
+  const guide = guideBySlug(slug);
+  if (!guide) return {};
+  return {
+    title: guide.title,
+    description: guide.summary,
+    alternates: { canonical: `/guides/${guide.slug}` },
+    openGraph: { type: 'article', title: guide.title, description: guide.summary },
+  };
+}
+
+export default async function GuidePage({ params }: PageProps<'/guides/[slug]'>) {
+  const { slug } = await params;
+  const guide = guideBySlug(slug);
+  if (!guide) notFound();
+
+  const related = GUIDES.filter((g) => g.slug !== guide.slug && (g.species === guide.species || g.species === 'both')).slice(0, 3);
+
+  return (
+    <article className="max-w-2xl mx-auto">
+      <Link href="/guides" className="text-xs font-bold text-[#C4552E]">
+        ← 반려생활 정보
+      </Link>
+      <header className="mt-3 mb-6">
+        <p className="text-4xl mb-2">{guide.emoji}</p>
+        <p className="text-xs font-bold text-[#8C532E] mb-1">{guide.category}</p>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#38281F] leading-snug">{guide.title}</h1>
+        <p className="text-sm text-[#7D6B5E] mt-2">{guide.summary}</p>
+      </header>
+
+      {guide.calculator && (
+        <div className="mb-8">
+          <CalorieCalculator />
+        </div>
+      )}
+
+      <div className="space-y-7">
+        {guide.sections.map((section) => (
+          <section key={section.heading}>
+            <h2 className="text-lg font-extrabold text-[#38281F] mb-2">{section.heading}</h2>
+            {section.paragraphs?.map((p) => (
+              <p key={p} className="text-[15px] text-[#4E3F35] leading-relaxed mb-2">
+                {p}
+              </p>
+            ))}
+            {section.items && (
+              <ul className="space-y-1.5 mt-2">
+                {section.items.map((item) => (
+                  <li key={item} className="flex gap-2 text-[15px] text-[#4E3F35] leading-relaxed">
+                    <span className="text-[#E87A5D] font-bold">•</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ))}
+      </div>
+
+      {guide.category !== '품종' && (
+        <p className="mt-8 p-4 rounded-2xl bg-[#F5ECE1] text-xs text-[#6D5344] leading-relaxed">⚠️ {HEALTH_DISCLAIMER}</p>
+      )}
+
+      <aside className="mt-8 p-5 rounded-3xl bg-white border border-[#EBDCCF]">
+        <h2 className="text-sm font-extrabold text-[#38281F] mb-3">🛍️ 함께 보면 좋은 상품</h2>
+        <div className="flex flex-wrap gap-2">
+          {guide.shopQueries.map((q) => (
+            <a
+              key={q}
+              href={shopHref(q, { source: `guide:${guide.slug}`.slice(0, 20) })}
+              target="_blank"
+              rel="sponsored nofollow noopener"
+              className="px-3 py-1.5 rounded-xl bg-[#FAF5EE] border border-[#EFE5DA] hover:border-[#E87A5D] text-xs font-bold text-[#6D5344]"
+            >
+              {q} →
+            </a>
+          ))}
+        </div>
+        <p className="text-[10px] text-[#A69385] mt-3">{AFFILIATE_DISCLOSURE}</p>
+      </aside>
+
+      {related.length > 0 && (
+        <section className="mt-10">
+          <h2 className="text-base font-extrabold text-[#38281F] mb-3">다른 글도 읽어 보세요</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {related.map((g) => (
+              <Link key={g.slug} href={`/guides/${g.slug}`} className="p-4 rounded-2xl bg-white border border-[#EBDCCF] hover:border-[#DFC8B7]">
+                <p className="text-xl mb-1">{g.emoji}</p>
+                <p className="text-xs font-bold text-[#38281F]">{g.title}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+    </article>
+  );
+}

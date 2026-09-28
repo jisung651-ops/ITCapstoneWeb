@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const title = "우리 집 반려동물 랜선 자랑";
-const description =
-  "포근하고 사랑스러운 우리 집 반려동물의 프로필, 일상 갤러리와 실시간 간식 주기 인터랙션이 있는 랜선 자랑 페이지";
-
 export const metadata: Metadata = {
-  title,
-  description,
-  openGraph: { title, description, type: "website" },
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  openGraph: { siteName: SITE_NAME, type: "website", locale: "ko_KR" },
   twitter: { card: "summary_large_image" },
 };
 
@@ -24,8 +24,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           rel="stylesheet"
         />
       </head>
-      <body className="bg-[#FAF7F2] text-[#42332B] antialiased selection:bg-[#FCE7D2] selection:text-[#8C532E]">
-        {children}
+      <body className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#42332B] antialiased selection:bg-[#FCE7D2] selection:text-[#8C532E]">
+        <SiteHeader />
+        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">{children}</main>
+        <SiteFooter />
       </body>
     </html>
   );

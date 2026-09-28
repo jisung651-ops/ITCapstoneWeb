@@ -1,0 +1,21 @@
+import type { MetadataRoute } from 'next';
+import { getAllPetSlugs } from '@/lib/data';
+import { GUIDES } from '@/lib/guides';
+import { absoluteUrl } from '@/lib/site';
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const pets = await getAllPetSlugs();
+  return [
+    { url: absoluteUrl('/'), changeFrequency: 'hourly', priority: 1 },
+    { url: absoluteUrl('/ranking'), changeFrequency: 'daily', priority: 0.8 },
+    { url: absoluteUrl('/challenges'), changeFrequency: 'daily', priority: 0.8 },
+    { url: absoluteUrl('/guides'), changeFrequency: 'weekly', priority: 0.7 },
+    ...GUIDES.map((g) => ({ url: absoluteUrl(`/guides/${g.slug}`), changeFrequency: 'monthly' as const, priority: 0.7 })),
+    ...pets.map((p) => ({
+      url: absoluteUrl(`/pet/${p.slug}`),
+      lastModified: p.created_at,
+      changeFrequency: 'daily' as const,
+      priority: 0.6,
+    })),
+  ];
+}
