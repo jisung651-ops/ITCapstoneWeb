@@ -23,6 +23,8 @@ const stockItems = [
   { name: "코스피", value: "2,632.45", delta: "+18.42", up: true },
   { name: "삼성전자", value: "71,500", delta: "+1.2%", up: true },
   { name: "엔비디아", value: "113.20", delta: "-0.7%", up: false },
+  { name: "SK하이닉스", value: "178,300", delta: "+2.4%", up: true },
+  { name: "애플", value: "226.80", delta: "-0.3%", up: false },
 ];
 
 export default function Home() {
