@@ -10,6 +10,11 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   openGraph: { siteName: SITE_NAME, type: "website", locale: "ko_KR" },
   twitter: { card: "summary_large_image" },
+  verification: {
+    other: {
+      "naver-site-verification": "119df203e973c3431de2a8beb146475805bdf016",
+    },
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
