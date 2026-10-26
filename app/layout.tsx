@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   },
   verification: {
     other: {
-      "naver-site-verification": "119df203e973c3431de2a8beb146475805bdf016",
+      "naver-site-verification": "7a2cd2bf14c304e71732cb0dfc03fd80f087e8bb",
     },
   },
 };
