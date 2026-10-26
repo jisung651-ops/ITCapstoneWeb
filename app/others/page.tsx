@@ -18,8 +18,10 @@ export default function OthersPage() {
 
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#38281F]">🦜 기타 동물 정보</h1>
+      <header className="animate-fade-up">
+        <h1 className="font-hand text-4xl sm:text-5xl font-bold text-[#38281F]">
+          <span className="inline-block animate-float">🦜</span> 기타 동물 정보
+        </h1>
         <p className="text-sm text-[#7D6B5E] mt-1">개·고양이 외 반려동물과 건강하게 함께하기 위한 기본 정보를 모았어요.</p>
       </header>
       {OTHER_SPECIES.map(({ value, label, emoji }) => {
@@ -27,17 +29,17 @@ export default function OthersPage() {
         if (items.length === 0) return null;
         return (
           <section key={value}>
-            <h2 className="text-base font-extrabold text-[#8C532E] mb-3">
+            <h2 className="font-hand text-2xl font-bold text-[#8C532E] mb-3">
               {emoji} {label}
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {items.map((g) => (
                 <Link
                   key={g.slug}
                   href={`/guides/${g.slug}`}
-                  className="p-5 rounded-2xl bg-white border border-[#EBDCCF] hover:border-[#DFC8B7] hover:shadow-sm"
+                  className="hover-lift p-5 rounded-2xl bg-white border border-[#EBDCCF] hover:border-[#E8C7AE]"
                 >
-                  <p className="text-3xl mb-2">{g.emoji}</p>
+                  <p className="emoji-react text-4xl mb-2 inline-block">{g.emoji}</p>
                   <p className="text-sm font-bold text-[#38281F] mb-1">{g.title}</p>
                   <p className="text-xs text-[#7D6B5E] leading-relaxed">{g.summary}</p>
                 </Link>

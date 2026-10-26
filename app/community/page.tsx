@@ -38,22 +38,29 @@ export default async function CommunityPage({ searchParams }: PageProps<'/commun
 
   return (
     <div className="space-y-10">
-      <section className="rounded-3xl bg-gradient-to-br from-[#FFF3EA] to-[#FAE7DA] border border-[#F2D6C4] p-6 sm:p-10 text-center">
-        <p className="text-4xl mb-2">🐶🐱</p>
-        <h1 className="text-2xl sm:text-4xl font-extrabold text-[#38281F] tracking-tight mb-2">
-          우리 아이, 랜선으로 자랑해요
-        </h1>
-        <p className="text-sm sm:text-base text-[#6D5344] mb-5">
+      <section className="animate-fade-up relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#FFF3EA] to-[#FAE7DA] border border-[#F2D6C4] p-6 sm:p-10 text-center shadow-warm">
+        <span aria-hidden className="pointer-events-none absolute -left-2 top-6 text-5xl opacity-10 rotate-12">🐾</span>
+        <span aria-hidden className="pointer-events-none absolute right-4 bottom-4 text-6xl opacity-10 -rotate-12">🐾</span>
+
+        <p className="animate-pop-in text-5xl mb-3">
+          <span className="inline-block animate-float">🐶</span>
+          <span className="inline-block animate-float [animation-delay:.6s]">🐱</span>
+        </p>
+        <h1 className="font-hand text-4xl sm:text-6xl font-bold text-[#38281F] mb-3">우리 아이, 랜선으로 자랑해요</h1>
+        <p className="text-sm sm:text-base text-[#6D5344] mb-5 max-w-xl mx-auto leading-relaxed">
           프로필과 일상 사진을 올리고 링크를 공유하면, 랜선 집사들이 간식과 응원을 보내줘요.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
           <Link
             href={viewer ? '/pet/new' : '/login?next=/pet/new'}
-            className="px-6 py-3 rounded-2xl bg-[#E87A5D] hover:bg-[#D9694B] text-white font-bold text-sm shadow-sm"
+            className="hover-lift px-6 py-3 rounded-2xl bg-[#E87A5D] hover:bg-[#D9694B] text-white font-bold text-sm shadow-sm"
           >
             우리 아이 자랑하기
           </Link>
-          <Link href="#explore" className="px-6 py-3 rounded-2xl bg-white border border-[#EBDCCF] text-[#6D5344] font-bold text-sm">
+          <Link
+            href="#explore"
+            className="hover-lift px-6 py-3 rounded-2xl bg-white border border-[#EBDCCF] text-[#6D5344] font-bold text-sm"
+          >
             구경하기
           </Link>
         </div>
@@ -61,12 +68,12 @@ export default async function CommunityPage({ searchParams }: PageProps<'/commun
 
       <Link
         href="/challenges"
-        className="flex items-center gap-4 p-5 rounded-3xl bg-[#FFF8E6] border border-[#F6E0A8] hover:shadow-sm transition-shadow"
+        className="hover-lift flex items-center gap-4 p-5 rounded-3xl bg-[#FFF8E6] border border-[#F6E0A8]"
       >
-        <span className="text-4xl">{challenge.emoji}</span>
+        <span className="emoji-react text-5xl">{challenge.emoji}</span>
         <div className="flex-1 min-w-0">
           <p className="text-[11px] font-bold text-[#B8860B]">이번 주 챌린지</p>
-          <p className="text-base sm:text-lg font-extrabold text-[#38281F]">
+          <p className="font-hand text-2xl sm:text-3xl font-bold text-[#38281F]">
             {challenge.hashtag} {challenge.title}
           </p>
           <p className="text-xs text-[#7D6B5E] truncate">{challenge.description}</p>
@@ -80,7 +87,7 @@ export default async function CommunityPage({ searchParams }: PageProps<'/commun
         <>
           <section aria-labelledby="popular-heading">
             <div className="flex items-end justify-between mb-4">
-              <h2 id="popular-heading" className="text-xl sm:text-2xl font-extrabold text-[#38281F]">
+              <h2 id="popular-heading" className="font-hand text-3xl sm:text-4xl font-bold text-[#38281F]">
                 🔥 오늘의 인기 반려동물
               </h2>
               <Link href="/ranking" className="text-xs font-bold text-[#C4552E]">
@@ -90,7 +97,7 @@ export default async function CommunityPage({ searchParams }: PageProps<'/commun
             {feed.popularToday.length === 0 ? (
               <p className="text-sm text-[#A69385]">아직 등록된 반려동물이 없어요. 첫 번째 주인공이 되어 주세요!</p>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {feed.popularToday.map(({ pet, score }, i) => (
                   <PetCard key={pet.id} pet={pet} rank={i + 1} scoreLabel={score ? `오늘 ❤️ ${score.toLocaleString()}` : undefined} />
                 ))}
@@ -99,7 +106,7 @@ export default async function CommunityPage({ searchParams }: PageProps<'/commun
           </section>
 
           <section id="explore" aria-labelledby="explore-heading" className="scroll-mt-20">
-            <h2 id="explore-heading" className="text-xl sm:text-2xl font-extrabold text-[#38281F] mb-4">
+            <h2 id="explore-heading" className="font-hand text-3xl sm:text-4xl font-bold text-[#38281F] mb-4">
               📸 새로 올라온 사진
             </h2>
 
@@ -142,7 +149,7 @@ export default async function CommunityPage({ searchParams }: PageProps<'/commun
             {feed.photos.length === 0 ? (
               <p className="text-sm text-[#A69385] py-8 text-center">조건에 맞는 사진이 없어요.</p>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div className="stagger grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                 {feed.photos.map((photo) => (
                   <PhotoCard key={photo.id} photo={photo} />
                 ))}
@@ -151,8 +158,8 @@ export default async function CommunityPage({ searchParams }: PageProps<'/commun
 
             {feed.pets.length > 0 && (
               <div className="mt-8">
-                <h3 className="text-base font-extrabold text-[#38281F] mb-3">새로 온 친구들</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <h3 className="font-hand text-2xl font-bold text-[#38281F] mb-3">새로 온 친구들</h3>
+                <div className="stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {feed.pets.map((pet) => (
                     <PetCard key={pet.id} pet={pet} />
                   ))}

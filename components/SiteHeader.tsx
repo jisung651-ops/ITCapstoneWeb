@@ -18,11 +18,11 @@ export async function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 bg-[#FAF7F2]/90 backdrop-blur-md border-b border-[#EBDCCF]">
       <div className="max-w-6xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
-        <Link href="/" className="flex items-center gap-2 shrink-0">
-          <span className="w-9 h-9 rounded-2xl bg-[#E87A5D] text-white flex items-center justify-center shadow-sm text-lg">
+        <Link href="/" className="group flex items-center gap-2 shrink-0">
+          <span className="w-9 h-9 rounded-2xl bg-[#E87A5D] text-white flex items-center justify-center shadow-sm text-lg transition-transform duration-200 group-hover:rotate-12 group-hover:scale-110">
             🐾
           </span>
-          <span className="hidden sm:block text-base font-extrabold text-[#38281F] leading-tight">랜선 자랑</span>
+          <span className="hidden sm:block font-hand text-xl font-bold text-[#38281F] leading-tight">랜선 자랑</span>
         </Link>
 
         <nav aria-label="주요 메뉴" className="flex items-center gap-0.5 overflow-x-auto scrollbar-none">
@@ -30,7 +30,7 @@ export async function SiteHeader() {
             <Link
               key={item.href}
               href={item.href}
-              className="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-[#6D5344] hover:text-[#38281F] hover:bg-white/70 whitespace-nowrap"
+              className="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-[#6D5344] hover:text-[#38281F] hover:bg-white/70 hover:-translate-y-0.5 transition-all duration-200 whitespace-nowrap"
             >
               {item.label}
             </Link>

@@ -34,10 +34,10 @@ export default async function GuidePage({ params }: PageProps<'/guides/[slug]'>)
       <Link href="/guides" className="text-xs font-bold text-[#C4552E]">
         ← 반려생활 정보
       </Link>
-      <header className="mt-3 mb-6">
-        <p className="text-4xl mb-2">{guide.emoji}</p>
+      <header className="animate-fade-up mt-3 mb-6">
+        <p className="animate-pop-in text-5xl mb-2">{guide.emoji}</p>
         <p className="text-xs font-bold text-[#8C532E] mb-1">{guide.category}</p>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#38281F] leading-snug">{guide.title}</h1>
+        <h1 className="font-hand text-4xl sm:text-5xl font-bold text-[#38281F] leading-snug">{guide.title}</h1>
         <p className="text-sm text-[#7D6B5E] mt-2">{guide.summary}</p>
       </header>
 
@@ -47,10 +47,13 @@ export default async function GuidePage({ params }: PageProps<'/guides/[slug]'>)
         </div>
       )}
 
-      <div className="space-y-7">
+      <div className="stagger space-y-7">
         {guide.sections.map((section) => (
           <section key={section.heading}>
-            <h2 className="text-lg font-extrabold text-[#38281F] mb-2">{section.heading}</h2>
+            {/* 본문은 읽기 위한 영역이라 손글씨체 대신 가독성 좋은 본문 폰트를 유지한다 */}
+            <h2 className="text-lg font-extrabold text-[#38281F] mb-2 pl-3 border-l-4 border-[#F2C9AF] rounded-l">
+              {section.heading}
+            </h2>
             {section.paragraphs?.map((p) => (
               <p key={p} className="text-[15px] text-[#4E3F35] leading-relaxed mb-2">
                 {p}
@@ -123,11 +126,15 @@ export default async function GuidePage({ params }: PageProps<'/guides/[slug]'>)
 
       {related.length > 0 && (
         <section className="mt-10">
-          <h2 className="text-base font-extrabold text-[#38281F] mb-3">다른 글도 읽어 보세요</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <h2 className="font-hand text-2xl font-bold text-[#38281F] mb-3">다른 글도 읽어 보세요</h2>
+          <div className="stagger grid grid-cols-1 sm:grid-cols-3 gap-3">
             {related.map((g) => (
-              <Link key={g.slug} href={`/guides/${g.slug}`} className="p-4 rounded-2xl bg-white border border-[#EBDCCF] hover:border-[#DFC8B7]">
-                <p className="text-xl mb-1">{g.emoji}</p>
+              <Link
+                key={g.slug}
+                href={`/guides/${g.slug}`}
+                className="hover-lift p-4 rounded-2xl bg-white border border-[#EBDCCF] hover:border-[#E8C7AE]"
+              >
+                <p className="emoji-react text-2xl mb-1 inline-block">{g.emoji}</p>
                 <p className="text-xs font-bold text-[#38281F]">{g.title}</p>
               </Link>
             ))}

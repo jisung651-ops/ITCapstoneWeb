@@ -12,21 +12,23 @@ const CATEGORY_ORDER = ['건강', '영양', '품종', '미용', '용품', '훈�
 export default function GuidesPage() {
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#38281F]">📚 반려생활 정보</h1>
+      <header className="animate-fade-up">
+        <h1 className="font-hand text-4xl sm:text-5xl font-bold text-[#38281F]">
+          <span className="inline-block animate-float">📚</span> 반려생활 정보
+        </h1>
         <p className="text-sm text-[#7D6B5E] mt-1">우리 아이와 건강하게 오래 함께하기 위한 기본 정보를 모았어요.</p>
       </header>
       {CATEGORY_ORDER.map((category) => (
         <section key={category}>
-          <h2 className="text-base font-extrabold text-[#8C532E] mb-3">{category}</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <h2 className="font-hand text-2xl font-bold text-[#8C532E] mb-3">{category}</h2>
+          <div className="stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {GUIDES.filter((g) => g.category === category).map((g) => (
               <Link
                 key={g.slug}
                 href={`/guides/${g.slug}`}
-                className="p-5 rounded-2xl bg-white border border-[#EBDCCF] hover:border-[#DFC8B7] hover:shadow-sm"
+                className="hover-lift p-5 rounded-2xl bg-white border border-[#EBDCCF] hover:border-[#E8C7AE]"
               >
-                <p className="text-3xl mb-2">{g.emoji}</p>
+                <p className="emoji-react text-4xl mb-2 inline-block">{g.emoji}</p>
                 <p className="text-sm font-bold text-[#38281F] mb-1">{g.title}</p>
                 <p className="text-xs text-[#7D6B5E] leading-relaxed">{g.summary}</p>
               </Link>

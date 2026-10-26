@@ -12,7 +12,7 @@ export function PetCard({ pet, rank, scoreLabel }: PetCardProps) {
   return (
     <Link
       href={`/pet/${pet.slug}`}
-      className="group flex items-center gap-3 p-3 rounded-2xl bg-white border border-[#EBDCCF] hover:border-[#DFC8B7] hover:shadow-sm transition-all"
+      className="group hover-lift flex items-center gap-3 p-3 rounded-2xl bg-white border border-[#EBDCCF] hover:border-[#E8C7AE]"
     >
       {rank !== undefined && (
         <span
@@ -25,7 +25,7 @@ export function PetCard({ pet, rank, scoreLabel }: PetCardProps) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
           <span className="text-sm font-bold text-[#38281F] group-hover:text-[#E87A5D] truncate">{pet.name}</span>
-          <span className="text-xs">{pet.species === 'dog' ? '🐶' : '🐱'}</span>
+          <span className="emoji-react inline-block text-xs">{pet.species === 'dog' ? '🐶' : '🐱'}</span>
         </div>
         <p className="text-xs text-[#8C7B6F] truncate">{pet.breed || (pet.species === 'dog' ? '강아지' : '고양이')}</p>
       </div>
