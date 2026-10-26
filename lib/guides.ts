@@ -38,7 +38,7 @@ export const HEALTH_DISCLAIMER =
 export const GUIDES: Guide[] = [
   {
     slug: 'puppy-vaccination',
-    title: '강아지 예방접종, 언제 무엇을 맞힐까?',
+    title: '강아지 예방접종 시기, 언제 무엇을 맞힐까?',
     summary: '종합백신부터 광견병, 선택 접종까지 강아지 예방접종의 기본 흐름을 정리했어요.',
     emoji: '💉',
     species: 'dog',
@@ -85,7 +85,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'kitten-vaccination',
-    title: '고양이 예방접종 기본 가이드',
+    title: '고양이 예방접종 시기, 기본 가이드',
     summary: '실내에서만 지내도 필요한 종합백신과, 생활 방식에 따라 달라지는 선택 접종을 알아봐요.',
     emoji: '🩺',
     species: 'cat',
@@ -125,7 +125,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'daily-calories',
-    title: '우리 아이 하루 칼로리, 얼마나 먹어야 할까?',
+    title: '강아지 고양이 칼로리 계산기, 하루 얼마나 먹어야 할까?',
     summary: '몸무게만 넣으면 하루 권장 칼로리와 간식 허용량을 계산해 주는 계산기를 준비했어요.',
     emoji: '⚖️',
     species: 'both',
@@ -167,7 +167,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'dog-toxic-foods',
-    title: '강아지에게 절대 주면 안 되는 음식',
+    title: '강아지 위험한 음식 총정리, 절대 주면 안 되는 음식',
     summary: '초콜릿, 포도, 양파, 자일리톨… 식탁 위 위험 음식과 먹었을 때 대처법을 정리했어요.',
     emoji: '🚫',
     species: 'dog',
@@ -249,7 +249,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'popular-dog-breeds',
-    title: '인기 견종별 성격과 관리 포인트',
+    title: '인기 강아지 품종(견종)별 성격과 관리 포인트',
     summary: '말티즈, 푸들, 포메라니안, 웰시코기… 우리나라에서 사랑받는 견종의 특징을 한눈에 비교해요.',
     emoji: '🐶',
     species: 'dog',
@@ -284,7 +284,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'popular-cat-breeds',
-    title: '인기 묘종별 성격과 관리 포인트',
+    title: '인기 고양이 품종(묘종)별 성격과 관리 포인트',
     summary: '코리안 숏헤어부터 랙돌, 스코티시 폴드까지 고양이 품종별 특징을 정리했어요.',
     emoji: '🐱',
     species: 'cat',
@@ -317,7 +317,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'parrot-basic-care',
-    title: '앵무새 첫 입양 전 꼭 알아야 할 기본 케어',
+    title: '앵무새 키우기 기초, 입양 전 꼭 알아야 할 케어',
     summary: '새장 크기부터 먹이, 소리에 민감한 환경까지, 앵무새와 처음 함께할 때 챙겨야 할 것들을 모았어요.',
     emoji: '🦜',
     species: 'parrot',
@@ -362,7 +362,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'rabbit-basic-care',
-    title: '토끼 기본 케어, 집에 데려오기 전 체크리스트',
+    title: '토끼 키우기 기초, 집에 데려오기 전 체크리스트',
     summary: '토끼는 조용해 보여도 섬세한 소화기를 가진 동물이에요. 사육장, 식단, 건강 신호를 미리 알아둬요.',
     emoji: '🐰',
     species: 'rabbit',
@@ -406,7 +406,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'dog-grooming-basics',
-    title: '강아지 미용, 집에서 기본으로 챙기는 법',
+    title: '강아지 미용 방법, 집에서 기본으로 챙기는 법',
     summary: '매일 빗질부터 목욕 주기, 발톱·귀 관리까지 — 미용실에 맡기기 전에 집에서 할 수 있는 기본 케어를 정리했어요.',
     emoji: '✂️',
     species: 'dog',
