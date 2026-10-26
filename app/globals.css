@@ -148,6 +148,16 @@
   .shadow-warm {
     box-shadow: 0 10px 30px -18px rgba(140, 83, 46, 0.45);
   }
+
+  /* 스크롤에 맞춰 올라오는 등장 효과.
+     지원하지 않는 브라우저에서는 규칙 자체가 적용되지 않아 그냥 보인다(숨김 사고 방지). */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: fade-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
 }
 
 /* 모션을 줄이도록 설정한 사용자에게는 움직임을 걷어낸다 */
