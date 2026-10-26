@@ -13,9 +13,10 @@ export function SiteFooter() {
           모든 반려동물이 따뜻한 보금자리에서 사랑받으며 매일 맛있는 간식을 먹는 세상을 꿈꿉니다.
         </p>
         <nav className="flex items-center justify-center gap-3 text-[11px] text-[#A69385] pt-1">
-          <Link href="/guides" className="hover:text-[#6D5344]">반려 정보</Link>
-          <Link href="/ranking" className="hover:text-[#6D5344]">주간 랭킹</Link>
-          <Link href="/challenges" className="hover:text-[#6D5344]">챌린지</Link>
+          <Link href="/dogs" className="hover:text-[#6D5344]">개</Link>
+          <Link href="/cats" className="hover:text-[#6D5344]">고양이</Link>
+          <Link href="/others" className="hover:text-[#6D5344]">기타</Link>
+          <Link href="/community" className="hover:text-[#6D5344]">커뮤니티</Link>
         </nav>
         <p className="text-[11px] text-[#A69385]">© 2026 Online Pet Showcase</p>
       </div>

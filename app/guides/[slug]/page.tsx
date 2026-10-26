@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { GUIDES, HEALTH_DISCLAIMER, guideBySlug } from '@/lib/guides';
 import { AFFILIATE_DISCLOSURE, shopHref } from '@/lib/affiliate';
+import { MEDIA_DISCLOSURE, instagramTagHref, youtubeSearchHref } from '@/lib/media';
 import { CalorieCalculator } from '@/components/CalorieCalculator';
 
 export function generateStaticParams() {
@@ -71,6 +72,35 @@ export default async function GuidePage({ params }: PageProps<'/guides/[slug]'>)
 
       {guide.category !== '품종' && (
         <p className="mt-8 p-4 rounded-2xl bg-[#F5ECE1] text-xs text-[#6D5344] leading-relaxed">⚠️ {HEALTH_DISCLAIMER}</p>
+      )}
+
+      {guide.media && (guide.media.youtubeQuery || guide.media.instagramTag) && (
+        <aside className="mt-8 p-5 rounded-3xl bg-white border border-[#EBDCCF]">
+          <h2 className="text-sm font-extrabold text-[#38281F] mb-3">📺 관련 영상·게시물 보러가기</h2>
+          <div className="flex flex-wrap gap-2">
+            {guide.media.youtubeQuery && (
+              <a
+                href={youtubeSearchHref(guide.media.youtubeQuery)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-xl bg-[#FAF5EE] border border-[#EFE5DA] hover:border-[#E87A5D] text-xs font-bold text-[#6D5344]"
+              >
+                ▶️ 유튜브에서 &ldquo;{guide.media.youtubeQuery}&rdquo; 검색
+              </a>
+            )}
+            {guide.media.instagramTag && (
+              <a
+                href={instagramTagHref(guide.media.instagramTag)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-xl bg-[#FAF5EE] border border-[#EFE5DA] hover:border-[#E87A5D] text-xs font-bold text-[#6D5344]"
+              >
+                📷 인스타그램 #{guide.media.instagramTag}
+              </a>
+            )}
+          </div>
+          <p className="text-[10px] text-[#A69385] mt-3">{MEDIA_DISCLOSURE}</p>
+        </aside>
       )}
 
       <aside className="mt-8 p-5 rounded-3xl bg-white border border-[#EBDCCF]">

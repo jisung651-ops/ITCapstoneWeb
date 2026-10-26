@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: '강아지·고양이 예방접종 일정, 하루 적정 칼로리 계산, 위험한 음식, 품종별 특징까지 반려생활에 꼭 필요한 정보를 모았어요.',
 };
 
-const CATEGORY_ORDER = ['건강', '영양', '품종'] as const;
+const CATEGORY_ORDER = ['건강', '영양', '품종', '미용', '용품', '훈련', '기초 케어'] as const;
 
 export default function GuidesPage() {
   return (

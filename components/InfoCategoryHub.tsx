@@ -1,0 +1,102 @@
+import Link from 'next/link';
+import type { Guide } from '@/lib/guides';
+
+interface CategoryGroup {
+  label: string;
+  categories: Guide['category'][];
+}
+
+const GROUPS: CategoryGroup[] = [
+  { label: '기본 정보', categories: ['건강', '영양', '품종'] },
+  { label: '생활 케어', categories: ['미용', '용품', '훈련'] },
+];
+
+interface InfoCategoryHubProps {
+  emoji: string;
+  title: string;
+  description: string;
+  guides: Guide[];
+  community: {
+    href: string;
+    emoji: string;
+    title: string;
+    description: string;
+  };
+}
+
+export function InfoCategoryHub({ emoji, title, description, guides, community }: InfoCategoryHubProps) {
+  const groups = GROUPS.map((group) => ({
+    ...group,
+    categories: group.categories.filter((category) => guides.some((g) => g.category === category)),
+  })).filter((group) => group.categories.length > 0);
+
+  const allCategories = groups.flatMap((g) => g.categories);
+
+  return (
+    <div className="space-y-10">
+      <header>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#38281F]">
+          {emoji} {title}
+        </h1>
+        <p className="text-sm text-[#7D6B5E] mt-1">{description}</p>
+      </header>
+
+      {allCategories.length > 1 && (
+        <nav aria-label="카테고리 바로가기" className="flex flex-wrap gap-2">
+          {allCategories.map((category) => (
+            <a
+              key={category}
+              href={`#category-${category}`}
+              className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-[#EBDCCF] text-[#7D6B5E] hover:border-[#D5BCAB] hover:text-[#38281F]"
+            >
+              {category}
+            </a>
+          ))}
+        </nav>
+      )}
+
+      {groups.map((group) => (
+        <section key={group.label} aria-labelledby={`group-${group.label}`} className="space-y-6">
+          <h2 id={`group-${group.label}`} className="text-xs font-bold tracking-wide text-[#A69385] uppercase">
+            {group.label}
+          </h2>
+          <div className="space-y-6">
+            {group.categories.map((category) => {
+              const items = guides.filter((g) => g.category === category);
+              return (
+                <div key={category} id={`category-${category}`} className="scroll-mt-20">
+                  <h3 className="text-base font-extrabold text-[#8C532E] mb-3">{category}</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {items.map((g) => (
+                      <Link
+                        key={g.slug}
+                        href={`/guides/${g.slug}`}
+                        className="p-5 rounded-2xl bg-white border border-[#EBDCCF] hover:border-[#DFC8B7] hover:shadow-sm"
+                      >
+                        <p className="text-3xl mb-2">{g.emoji}</p>
+                        <p className="text-sm font-bold text-[#38281F] mb-1">{g.title}</p>
+                        <p className="text-xs text-[#7D6B5E] leading-relaxed">{g.summary}</p>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+
+      <Link
+        href={community.href}
+        className="flex items-center gap-4 p-5 rounded-3xl bg-[#FFF8E6] border border-[#F6E0A8] hover:shadow-sm transition-shadow"
+      >
+        <span className="text-3xl">{community.emoji}</span>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-extrabold text-[#38281F]">{community.title}</p>
+          <p className="text-xs text-[#7D6B5E]">{community.description}</p>
+        </div>
+        <span className="text-sm font-bold text-[#B8860B] whitespace-nowrap">가기 →</span>
+      </Link>
+    </div>
+  );
+}

@@ -5,9 +5,10 @@ import { SoundToggle } from './SoundToggle';
 
 const NAV = [
   { href: '/', label: '홈' },
-  { href: '/ranking', label: '랭킹' },
-  { href: '/challenges', label: '챌린지' },
-  { href: '/guides', label: '반려 정보' },
+  { href: '/dogs', label: '🐶 개' },
+  { href: '/cats', label: '🐱 고양이' },
+  { href: '/others', label: '🦜 기타' },
+  { href: '/community', label: '커뮤니티' },
 ];
 
 export async function SiteHeader() {

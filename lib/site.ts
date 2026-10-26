@@ -1,6 +1,6 @@
 export const SITE_NAME = '우리 집 반려동물 랜선 자랑';
 export const SITE_DESCRIPTION =
-  '우리 아이 프로필과 일상 사진을 올리고, 랜선 집사들에게 간식과 응원을 받아보세요. 주간 챌린지와 랭킹, 반려생활 정보까지.';
+  '개·고양이·기타 동물까지, 건강·영양·품종 정보를 한곳에서 찾아보는 반려동물 케어 대백과. 커뮤니티에서 우리 아이를 자랑하고 응원도 받아보세요.';
 
 export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL ||
