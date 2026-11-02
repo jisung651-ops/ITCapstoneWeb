@@ -28,7 +28,30 @@ export interface MapDef {
   gate?: [number, number];
   wander: WanderArea;
   npcs: { kind: NpcKind; start: [number, number] }[];
+  /** 모래성 위치 (해변 전용) */
+  castle?: [number, number];
+  /** 크레딧 교환 상인 위치 (해변 전용) */
+  merchant?: [number, number];
 }
+
+/** 광장의 의자. rot은 앉았을 때 바라보는 방향이다. */
+export const BENCHES = [
+  { x: -7, z: 4, rot: Math.PI / 2 },
+  { x: 7, z: 4, rot: -Math.PI / 2 },
+  { x: 0, z: 8, rot: Math.PI },
+];
+
+/** 광장의 사과나무. 흔들면 사과가 떨어진다. */
+export const APPLE_TREES: [number, number][] = [
+  [-24, -12],
+  [24, -12],
+  [-12, -25],
+  [12, -25],
+  [0, -28],
+];
+
+/** 해변의 축구 골대 중심 (북쪽을 향해 차 넣는다) */
+export const GOAL = { x: 0, z: -17.5, halfWidth: 3.2 };
 
 export const MAPS: Record<MapId, MapDef> = {
   plaza: {
@@ -89,6 +112,8 @@ export const MAPS: Record<MapId, MapDef> = {
     spawnFrom: { plaza: [10, 21] },
     portals: [{ to: 'plaza', pos: [13, 25], label: '🏡 광장으로', color: '#6FB86A' }],
     guide: [-5, 20],
+    castle: [-10, -6],
+    merchant: [11, 16],
     wander: { cx: 0, cz: 2, rMin: 4, rMax: 24 },
     npcs: [
       { kind: 'dog', start: [-12, 6] },
@@ -100,5 +125,13 @@ export const MAPS: Record<MapId, MapDef> = {
   },
 };
 
+/** 레이싱 트랙 크기 (타원의 반지름) */
+export const TRACK_A = 24;
+export const TRACK_B = 16;
+
 export const MAP_ORDER: MapId[] = ['plaza', 'race', 'beach'];
-export const SHELL_TOTAL = 10;
+/** 해변에 동시에 놓이는 조개 수와, 주운 조개가 다시 나타나기까지 걸리는 시간 */
+export const SHELL_SLOTS = 8;
+export const SHELL_RESPAWN_MS = 45000;
+/** 잡은 게가 다시 나타나기까지 걸리는 시간(초) */
+export const CRAB_RESPAWN_S = 10;

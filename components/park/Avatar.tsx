@@ -15,6 +15,8 @@ interface AvatarProps {
   color: string;
   /** 걷는 중인지 (팔다리 흔들기용) */
   movingRef: { current: boolean };
+  /** 의자에 앉아 있는지 */
+  sittingRef?: { current: boolean };
 }
 
 const SKIN = '#FFDDB8';
@@ -36,7 +38,7 @@ function Face({ z, y, gap = 0.14, size = 0.045 }: { z: number; y: number; gap?: 
 }
 
 /** 로블록스풍 블록형 / 귀여운 둥근형 두 가지 아바타. 원점이 발바닥이다. */
-export const Avatar = forwardRef<AvatarHandle, AvatarProps>(function Avatar({ style, color, movingRef }, ref) {
+export const Avatar = forwardRef<AvatarHandle, AvatarProps>(function Avatar({ style, color, movingRef, sittingRef }, ref) {
   const root = useRef<Group>(null);
   const armL = useRef<Group>(null);
   const armR = useRef<Group>(null);
@@ -52,6 +54,15 @@ export const Avatar = forwardRef<AvatarHandle, AvatarProps>(function Avatar({ st
   }));
 
   useFrame((_, dt) => {
+    if (sittingRef?.current) {
+      // 앉은 자세: 다리는 앞으로 뻗고 팔은 무릎 위에 올린다
+      if (legL.current) legL.current.rotation.x = -1.45;
+      if (legR.current) legR.current.rotation.x = -1.45;
+      if (armL.current) armL.current.rotation.x = -0.6;
+      if (armR.current) armR.current.rotation.x = -0.6;
+      if (body.current) body.current.position.y = 0;
+      return;
+    }
     const moving = movingRef.current;
     phase.current += dt * (moving ? 11 : 0);
     const swing = moving ? Math.sin(phase.current) * 0.7 : 0;

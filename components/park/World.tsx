@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Billboard } from '@react-three/drei';
 import { Label } from './Label';
+import { BENCHES } from './mapdefs';
 import { CanvasTexture, SRGBColorSpace, type Group, type Texture } from 'three';
 
 /** 플레이어가 돌아다닐 수 있는 반경 */
@@ -190,9 +191,9 @@ export function Park() {
           <meshStandardMaterial color={f.c} />
         </mesh>
       ))}
-      <Bench x={-7} z={4} rot={Math.PI / 2} />
-      <Bench x={7} z={4} rot={-Math.PI / 2} />
-      <Bench x={0} z={8} rot={Math.PI} />
+      {BENCHES.map((b, i) => (
+        <Bench key={i} x={b.x} z={b.z} rot={b.rot} />
+      ))}
     </group>
   );
 }

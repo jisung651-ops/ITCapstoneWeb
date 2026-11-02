@@ -6,8 +6,10 @@ import { Path, Shape, type Group, type Mesh } from 'three';
 import { AnimalBody, NPC_STYLE, type NpcKind } from './Animals';
 import { Label } from './Label';
 import { seeded } from './World';
-import { world } from './controls';
-import { SHELL_TOTAL } from './mapdefs';
+import { soundEffects } from '@/lib/audio';
+import { controls, world } from './controls';
+import { SHELL_RESPAWN_MS, SHELL_SLOTS, TRACK_A, TRACK_B } from './mapdefs';
+import { BEACH_UMBRELLAS, LIFEGUARD_TOWER, beachPalms } from './colliders';
 
 // ─────────────────────────────────────────────
 // 포털 — 다른 맵으로 가는 문
@@ -47,8 +49,7 @@ export function Portal({ pos, label, color }: { pos: [number, number]; label: st
 // ─────────────────────────────────────────────
 // 펫 레이싱 서킷
 // ─────────────────────────────────────────────
-export const TRACK_A = 24;
-export const TRACK_B = 16;
+export { TRACK_A, TRACK_B };
 const LANES = [1.04, 0.97, 0.9, 0.83];
 
 export const RACERS: { id: number; name: string; kind: NpcKind }[] = [
@@ -58,10 +59,18 @@ export const RACERS: { id: number; name: string; kind: NpcKind }[] = [
   { id: 3, name: '불꽃', kind: 'fox' },
 ];
 
-/** p(0~1)만큼 달린 레인 위의 위치. 출발선은 관람석 쪽(남쪽)이고 오른쪽(+x)으로 달린다. */
-function racerPos(p: number, lane: number) {
-  const th = Math.PI / 2 - Math.PI * 2 * p;
-  const s = LANES[lane];
+function laneScale(lane: number) {
+  const l = Math.max(0, Math.min(LANES.length - 1, lane));
+  const i = Math.floor(l);
+  const a = LANES[i];
+  const b = LANES[Math.min(i + 1, LANES.length - 1)];
+  return a + (b - a) * (l - i);
+}
+
+/** laps만큼 달린 레인 위의 위치. 출발선은 관람석 쪽(남쪽)이고 오른쪽(+x)으로 달린다. lane은 소수도 된다. */
+function racerPos(laps: number, lane: number) {
+  const th = Math.PI / 2 - Math.PI * 2 * laps;
+  const s = laneScale(lane);
   return { x: TRACK_A * s * Math.cos(th), z: TRACK_B * s * Math.sin(th), th, s };
 }
 
@@ -197,27 +206,140 @@ export function RaceGate({ pos, near }: { pos: [number, number]; near: boolean }
   );
 }
 
+// ─────────────────────────────────────────────
+// 레이스 — 내가 고른 친구를 직접 조종한다
+// ─────────────────────────────────────────────
+/** 완주해야 하는 바퀴 수 */
+export const LAPS = 2;
+/** 1초에 달리는 바퀴 수 (기본 속도) */
+const BASE_SPEED = 0.056;
+
+type ObstacleType = 'hurdle' | 'bar';
+interface Obstacle {
+  /** 한 바퀴 중 위치 (0~1) */
+  p: number;
+  lane: number;
+  type: ObstacleType;
+}
+
+// 낮은 허들은 점프로, 높이 걸린 바는 슬라이딩으로 지나간다. 같은 줄에 두 개가 있어도 빈 차선이 남게 만든다.
+const OBSTACLES: Obstacle[] = (() => {
+  const rnd = seeded(5);
+  const list: Obstacle[] = [];
+  [0.12, 0.22, 0.32, 0.42, 0.52, 0.62, 0.72, 0.84].forEach((p, i) => {
+    const lane = Math.floor(rnd() * LANES.length);
+    const type: ObstacleType = i % 2 ? 'bar' : 'hurdle';
+    list.push({ p, lane, type });
+    if (i % 3 === 1) list.push({ p, lane: (lane + 2) % LANES.length, type });
+  });
+  return list;
+})();
+
+function dirAt(laps: number, lane: number) {
+  const { th, s } = racerPos(laps, lane);
+  const dx = TRACK_A * s * Math.sin(th);
+  const dz = -TRACK_B * s * Math.cos(th);
+  const len = Math.hypot(dx, dz) || 1;
+  return { dx: dx / len, dz: dz / len };
+}
+
+function Obstacles() {
+  return (
+    <>
+      {OBSTACLES.map((o, i) => {
+        const { x, z } = racerPos(o.p, o.lane);
+        const { dx, dz } = dirAt(o.p, o.lane);
+        const rot = Math.atan2(dx, dz);
+        return (
+          <group key={i} position={[x, 0, z]} rotation={[0, rot, 0]}>
+            {o.type === 'hurdle' ? (
+              <>
+                {[-0.62, 0.62].map((px) => (
+                  <mesh key={px} position={[px, 0.3, 0]} castShadow>
+                    <cylinderGeometry args={[0.07, 0.07, 0.6, 8]} />
+                    <meshStandardMaterial color="#FFFFFF" />
+                  </mesh>
+                ))}
+                <mesh position={[0, 0.55, 0]} castShadow>
+                  <boxGeometry args={[1.4, 0.16, 0.14]} />
+                  <meshStandardMaterial color="#FF8A3D" />
+                </mesh>
+              </>
+            ) : (
+              <>
+                {[-0.66, 0.66].map((px) => (
+                  <mesh key={px} position={[px, 0.95, 0]} castShadow>
+                    <cylinderGeometry args={[0.07, 0.07, 1.9, 8]} />
+                    <meshStandardMaterial color="#FFFFFF" />
+                  </mesh>
+                ))}
+                <mesh position={[0, 1.45, 0]} castShadow>
+                  <boxGeometry args={[1.5, 0.3, 0.16]} />
+                  <meshStandardMaterial color="#9B7BE0" />
+                </mesh>
+                <mesh position={[0, 1.45, 0.09]}>
+                  <boxGeometry args={[1.5, 0.08, 0.02]} />
+                  <meshStandardMaterial color="#FFD166" />
+                </mesh>
+              </>
+            )}
+          </group>
+        );
+      })}
+    </>
+  );
+}
+
+export interface RaceResult {
+  /** 순위대로 정렬한 racer id */
+  order: number[];
+  /** racer id별 결승선을 지난 시간(초). 못 들어왔으면 null */
+  times: (number | null)[];
+  /** racer id별 달린 바퀴 수 */
+  laps: number[];
+  /** 내가 중간에 포기했는지 */
+  gaveUp: boolean;
+  /** 내가 조종한 racer id */
+  mine: number;
+  /** 장애물에 부딪힌 횟수 */
+  hits: number;
+}
+
 interface RaceProps {
   /** 0이면 대기, 올라갈 때마다 새 레이스를 시작한다 */
   run: number;
-  cheerId: number | null;
+  /** 내가 조종하는 친구 */
+  controlId: number;
+  /** 올라가면 포기 */
+  abort: number;
   onCountdown: (n: number | null) => void;
-  onDone: (order: number[]) => void;
+  onDone: (result: RaceResult) => void;
 }
 
-export function Race({ run, cheerId, onCountdown, onDone }: RaceProps) {
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+export function Race({ run, controlId, abort, onCountdown, onDone }: RaceProps) {
   const groups = useRef<(Group | null)[]>([]);
   const bounce = useRef<(Group | null)[]>([]);
   const st = useRef({
     phase: 'idle' as 'idle' | 'count' | 'run' | 'done',
     t: 0,
     last: -1,
+    me: 0,
     p: RACERS.map(() => 0),
     v: RACERS.map(() => 0.05),
     ph: RACERS.map(() => 0),
     fq: RACERS.map(() => 1.5),
+    stun: RACERS.map(() => 0),
     finishT: RACERS.map(() => null as number | null),
-    order: [] as number[],
+    laneF: 0,
+    laneT: 0,
+    y: 0,
+    vy: 0,
+    slideT: 0,
+    stamina: 1,
+    hits: 0,
+    abortReq: false,
   });
 
   useEffect(() => {
@@ -226,17 +348,35 @@ export function Race({ run, cheerId, onCountdown, onDone }: RaceProps) {
     s.phase = 'count';
     s.t = 0;
     s.last = -1;
+    s.me = controlId;
     s.p = RACERS.map(() => 0);
     s.finishT = RACERS.map(() => null);
-    s.order = [];
+    s.stun = RACERS.map(() => 0);
     s.v = RACERS.map(() => 0.05 + Math.random() * 0.012);
     s.ph = RACERS.map(() => Math.random() * 6.28);
     s.fq = RACERS.map(() => 1.2 + Math.random() * 1.6);
-  }, [run]);
+    s.laneF = controlId;
+    s.laneT = controlId;
+    s.y = 0;
+    s.vy = 0;
+    s.slideT = 0;
+    s.stamina = 1;
+    s.hits = 0;
+    s.abortReq = false;
+    controls.jump = false;
+    controls.slide = false;
+    controls.lane = 0;
+    world.race.active = true;
+  }, [run, controlId]);
+
+  useEffect(() => {
+    if (abort > 0) st.current.abortReq = true;
+  }, [abort]);
 
   useEffect(
     () => () => {
       world.racers = [];
+      world.race.active = false;
     },
     [],
   );
@@ -244,6 +384,39 @@ export function Race({ run, cheerId, onCountdown, onDone }: RaceProps) {
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const s = st.current;
+    const me = s.me;
+
+    const rankedIds = () =>
+      RACERS.map((r) => r.id).sort((a, b) => {
+        const fa = s.finishT[a];
+        const fb = s.finishT[b];
+        if (fa !== null && fb !== null) return fa - fb;
+        if (fa !== null) return -1;
+        if (fb !== null) return 1;
+        return s.p[b] - s.p[a];
+      });
+
+    const finish = (gaveUp: boolean) => {
+      s.phase = 'done';
+      world.race.active = false;
+      onCountdown(null);
+      let order = rankedIds();
+      // 포기했다면 내 순위는 맨 뒤로
+      if (gaveUp) order = [...order.filter((id) => id !== me), me];
+      onDone({
+        order,
+        times: [...s.finishT],
+        laps: s.p.map((p) => Math.min(p, LAPS)),
+        gaveUp,
+        mine: me,
+        hits: s.hits,
+      });
+    };
+
+    if (s.abortReq && (s.phase === 'count' || s.phase === 'run')) {
+      s.abortReq = false;
+      finish(true);
+    }
 
     if (s.phase === 'count') {
       s.t += dt;
@@ -258,48 +431,137 @@ export function Race({ run, cheerId, onCountdown, onDone }: RaceProps) {
         s.t = 0;
         onCountdown(0);
       }
+      // 출발 신호 전에 눌러 둔 입력은 버린다
+      controls.jump = false;
+      controls.slide = false;
+      controls.lane = 0;
     } else if (s.phase === 'run') {
       s.t += dt;
-      const avg = s.p.reduce((a, b) => a + b, 0) / s.p.length;
+
+      // ── 내가 조종하는 친구
+      if (controls.lane !== 0) {
+        s.laneT = Math.max(0, Math.min(LANES.length - 1, s.laneT + controls.lane));
+        controls.lane = 0;
+      }
+      s.laneF += (s.laneT - s.laneF) * Math.min(1, dt * 10);
+
+      const grounded = s.y <= 0.001;
+      if (controls.jump && grounded && s.slideT <= 0) {
+        s.vy = 8.8;
+        soundEffects.playPop();
+      }
+      if (controls.slide && grounded && s.slideT <= 0) s.slideT = 0.7;
+      controls.jump = false;
+      controls.slide = false;
+      s.vy -= 24 * dt;
+      s.y = Math.max(0, s.y + s.vy * dt);
+      if (s.y === 0) s.vy = 0;
+      s.slideT = Math.max(0, s.slideT - dt);
+
+      const boosting =
+        (controls.keys.has('w') || controls.keys.has('arrowup')) && s.stamina > 0.02 && s.stun[me] <= 0;
+      s.stamina = clamp01(s.stamina + (boosting ? -0.4 : 0.16) * dt);
+      const myPrev = s.p[me];
+      const myV = BASE_SPEED * (boosting ? 1.3 : 1) * (s.stun[me] > 0 ? 0.3 : 1);
+      s.stun[me] = Math.max(0, s.stun[me] - dt);
+      s.p[me] += myV * dt;
+
+      for (let k = 0; k < LAPS; k++) {
+        for (const o of OBSTACLES) {
+          const at = k + o.p;
+          if (myPrev < at && s.p[me] >= at && Math.abs(s.laneF - o.lane) < 0.62) {
+            const cleared = o.type === 'hurdle' ? s.y > 0.7 : s.slideT > 0;
+            if (!cleared) {
+              s.stun[me] = 0.9;
+              s.hits += 1;
+              world.race.hitAt = performance.now();
+              soundEffects.playPurr();
+            }
+          }
+        }
+      }
+
+      // ── 다른 친구들 (AI)
       RACERS.forEach((_, i) => {
+        if (i === me) return;
         if (s.finishT[i] !== null) {
-          // 결승선을 지나면 천천히 멈춘다
-          s.p[i] = Math.min(1.05, s.p[i] + 0.02 * dt);
+          s.p[i] = Math.min(LAPS + 0.05, s.p[i] + 0.02 * dt);
           return;
         }
-        let speed = s.v[i] * (1 + 0.4 * Math.sin(s.t * s.fq[i] + s.ph[i]));
-        // 너무 뒤처지면 살짝 따라잡게 해서 끝까지 박빙이 되게 한다
-        if (s.p[i] < avg - 0.04) speed *= 1.1;
+        const diff = s.p[me] - s.p[i];
+        // 너무 앞서거나 뒤처지지 않게 속도를 조금 조절해서 박빙으로 만든다
+        const rubber = diff > 0.05 ? 1.08 : diff < -0.08 ? 0.94 : 1;
+        const speed = s.v[i] * (1 + 0.25 * Math.sin(s.t * s.fq[i] + s.ph[i])) * rubber * (s.stun[i] > 0 ? 0.35 : 1);
+        s.stun[i] = Math.max(0, s.stun[i] - dt);
+        const prev = s.p[i];
         s.p[i] += speed * dt;
-        if (s.p[i] >= 1) {
-          s.finishT[i] = s.t;
-          s.order.push(i);
+        for (let k = 0; k < LAPS; k++) {
+          for (const o of OBSTACLES) {
+            const at = k + o.p;
+            if (prev < at && s.p[i] >= at && o.lane === i && Math.random() < 0.3) s.stun[i] = 0.7;
+          }
         }
+        if (s.p[i] >= LAPS) s.finishT[i] = s.t;
       });
-      if (s.order.length === RACERS.length) {
-        s.phase = 'done';
-        onDone([...s.order]);
+
+      if (s.p[me] >= LAPS) {
+        s.finishT[me] = s.t;
+        finish(false);
       }
     }
 
+    // ── 화면에 반영
     const running = s.phase === 'run';
+    const board = rankedIds();
     world.racers = RACERS.map((_, i) => {
-      const { x, z } = racerPos(s.p[i], i);
+      const { x, z } = racerPos(Math.min(s.p[i], LAPS + 0.05), i === me ? s.laneF : i);
       return { x, z };
     });
     RACERS.forEach((_, i) => {
       const g = groups.current[i];
       if (!g) return;
-      const { x, z, th, s: sc } = racerPos(s.p[i], i);
-      g.position.set(x, 0, z);
-      g.rotation.y = Math.atan2(TRACK_A * sc * Math.sin(th), -TRACK_B * sc * Math.cos(th));
+      const lane = i === me ? s.laneF : i;
+      const laps = Math.min(s.p[i], LAPS + 0.05);
+      const { x, z } = racerPos(laps, lane);
+      const { dx, dz } = dirAt(laps, lane);
+      g.position.set(x, i === me ? s.y : 0, z);
+      g.rotation.y = Math.atan2(dx, dz);
       const b = bounce.current[i];
-      if (b) b.position.y = running && s.finishT[i] === null ? Math.abs(Math.sin(s.t * 14 + i)) * 0.14 : 0;
+      if (b) {
+        const sliding = i === me && s.slideT > 0;
+        b.position.y = running && s.finishT[i] === null && !sliding && (i !== me || s.y <= 0.001) ? Math.abs(Math.sin(s.t * 14 + i)) * 0.14 : 0;
+        b.scale.set(1.1, sliding ? 0.6 : 1.1, sliding ? 1.25 : 1.1);
+        b.rotation.x = sliding ? 0.35 : 0;
+      }
     });
+    if (s.phase === 'run' || s.phase === 'count') {
+      const lane = s.laneF;
+      const laps = Math.min(s.p[me], LAPS + 0.05);
+      const pos = racerPos(laps, lane);
+      const d = dirAt(laps, lane);
+      const r = world.race;
+      r.x = pos.x;
+      r.z = pos.z;
+      r.dx = d.dx;
+      r.dz = d.dz;
+      r.y = s.y;
+      r.stamina = s.stamina;
+      r.lap = Math.min(LAPS, Math.floor(s.p[me]) + 1);
+      r.time = s.phase === 'run' ? s.t : 0;
+      r.board = board.map((id) => ({
+        id,
+        name: RACERS[id].name,
+        kind: RACERS[id].kind,
+        laps: Math.min(s.p[id], LAPS),
+        time: s.finishT[id],
+        you: id === me,
+      }));
+    }
   });
 
   return (
     <>
+      <Obstacles />
       {RACERS.map((r, i) => (
         <group
           key={r.id}
@@ -317,8 +579,8 @@ export function Race({ run, cheerId, onCountdown, onDone }: RaceProps) {
           </group>
           <Label
             position={[0, 2.1, 0]}
-            text={`${i + 1}번 ${NPC_STYLE[r.kind].emoji} ${r.name}`}
-            bg={cheerId === r.id ? '#FFD166' : '#FFFFFF'}
+            text={r.id === controlId && run > 0 ? `⭐ 나 · ${NPC_STYLE[r.kind].emoji} ${r.name}` : `${i + 1}번 ${NPC_STYLE[r.kind].emoji} ${r.name}`}
+            bg={r.id === controlId && run > 0 ? '#FFD166' : '#FFFFFF'}
             size={0.42}
           />
         </group>
@@ -383,17 +645,13 @@ function Foam() {
 
 export function BeachWorld() {
   const decor = useMemo(() => {
-    const rnd = seeded(21);
-    const palms = Array.from({ length: 9 }, (_, i) => {
-      const side = i % 2 ? 1 : -1;
-      return { x: side * (22 + rnd() * 10), z: -18 + rnd() * 34, s: 0.9 + rnd() * 0.5, lean: (rnd() - 0.5) * 0.35 };
-    });
+    const rnd = seeded(22);
     const balls = Array.from({ length: 4 }, (_, i) => ({
       x: -14 + i * 9 + rnd() * 3,
       z: 8 + rnd() * 8,
       c: ['#E87A5D', '#5AA9E6', '#F2B84B', '#9B7BE0'][i],
     }));
-    return { palms, balls };
+    return { palms: beachPalms(), balls };
   }, []);
   const balls = useRef<(Mesh | null)[]>([]);
   useFrame(() => {
@@ -423,10 +681,9 @@ export function BeachWorld() {
       {decor.palms.map((p, i) => (
         <Palm key={i} {...p} />
       ))}
-      <Umbrella x={-9} z={10} c="#E87A5D" />
-      <Umbrella x={6} z={13} c="#5AA9E6" />
-      <Umbrella x={16} z={4} c="#F2B84B" />
-      <Umbrella x={-18} z={0} c="#9B7BE0" />
+      {BEACH_UMBRELLAS.map((u, i) => (
+        <Umbrella key={i} {...u} />
+      ))}
 
       {decor.balls.map((b, i) => (
         <mesh
@@ -442,24 +699,8 @@ export function BeachWorld() {
         </mesh>
       ))}
 
-      {/* 모래성 */}
-      <group position={[-10, 0, -6]}>
-        <mesh position={[0, 0.5, 0]} castShadow>
-          <cylinderGeometry args={[1.6, 1.9, 1, 14]} />
-          <meshStandardMaterial color="#EBCB8B" />
-        </mesh>
-        <mesh position={[0, 1.4, 0]} castShadow>
-          <cylinderGeometry args={[1.0, 1.3, 0.9, 14]} />
-          <meshStandardMaterial color="#EBCB8B" />
-        </mesh>
-        <mesh position={[0, 2.2, 0]} castShadow>
-          <coneGeometry args={[0.7, 1, 12]} />
-          <meshStandardMaterial color="#E87A5D" />
-        </mesh>
-      </group>
-
       {/* 구조대 탑 */}
-      <group position={[18, 0, -12]}>
+      <group position={[LIFEGUARD_TOWER[0], 0, LIFEGUARD_TOWER[1]]}>
         {[
           [-0.8, -0.8],
           [0.8, -0.8],
@@ -484,30 +725,41 @@ export function BeachWorld() {
   );
 }
 
-/** 해변에 흩어진 조개. 가까이 가면 줍는다. */
-export function Shells({
-  playerPos,
-  onCount,
-}: {
-  playerPos: { current: { x: number; z: number } };
-  onCount: (n: number) => void;
-}) {
-  const spots = useMemo(() => {
+/** 해변에 흩어진 조개. 가까이 가면 줍고, 주운 자리는 일정 시간 뒤에 다른 곳에 다시 나타난다. */
+interface ShellSlot {
+  x: number;
+  z: number;
+  /** null이면 놓여 있고, 숫자면 그 시각(ms)에 다시 나타난다 */
+  at: number | null;
+}
+
+function randomShellSpot(avoid: { x: number; z: number }) {
+  for (let i = 0; i < 12; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 6 + Math.random() * 18;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r * 0.9;
+    if (Math.hypot(x - avoid.x, z - avoid.z) > 8) return { x, z };
+  }
+  return { x: 0, z: 0 };
+}
+
+export function Shells({ playerPos, onPick }: { playerPos: { current: { x: number; z: number } }; onPick: () => void }) {
+  const [slots, setSlots] = useState<ShellSlot[]>(() => {
     const rnd = seeded(99);
-    return Array.from({ length: SHELL_TOTAL }, () => {
+    return Array.from({ length: SHELL_SLOTS }, () => {
       const a = rnd() * Math.PI * 2;
       const r = 6 + rnd() * 18;
-      return { x: Math.cos(a) * r, z: Math.sin(a) * r * 0.9 };
+      return { x: Math.cos(a) * r, z: Math.sin(a) * r * 0.9, at: null };
     });
-  }, []);
-  const [taken, setTaken] = useState<boolean[]>(() => spots.map(() => false));
-  const takenRef = useRef(taken);
+  });
+  const slotsRef = useRef(slots);
   const meshes = useRef<(Group | null)[]>([]);
 
   useEffect(() => {
-    world.shells = spots.filter((_, i) => !taken[i]);
-    onCount(taken.filter(Boolean).length);
-  }, [taken, spots, onCount]);
+    slotsRef.current = slots;
+    world.shells = slots.filter((s) => s.at === null).map((s) => ({ x: s.x, z: s.z }));
+  }, [slots]);
 
   useEffect(
     () => () => {
@@ -517,30 +769,38 @@ export function Shells({
   );
 
   useFrame(() => {
-    const t = performance.now() / 1000;
-    let changed = false;
-    const next = [...takenRef.current];
-    spots.forEach((p, i) => {
-      if (next[i]) return;
+    const now = performance.now();
+    const t = now / 1000;
+    let next: ShellSlot[] | null = null;
+    slotsRef.current.forEach((s, i) => {
+      if (s.at !== null) {
+        // 시간이 지나면 플레이어에게서 먼 곳에 다시 나타난다
+        if (now >= s.at) {
+          next ??= [...slotsRef.current];
+          next[i] = { ...randomShellSpot(playerPos.current), at: null };
+        }
+        return;
+      }
       const m = meshes.current[i];
       if (m) m.position.y = 0.25 + Math.sin(t * 2.5 + i) * 0.08;
-      if (Math.hypot(p.x - playerPos.current.x, p.z - playerPos.current.z) < 1.3) {
-        next[i] = true;
-        changed = true;
+      if (Math.hypot(s.x - playerPos.current.x, s.z - playerPos.current.z) < 1.3) {
+        next ??= [...slotsRef.current];
+        next[i] = { ...s, at: now + SHELL_RESPAWN_MS };
+        onPick();
       }
     });
-    if (changed) {
-      takenRef.current = next;
-      setTaken(next);
+    if (next) {
+      slotsRef.current = next;
+      setSlots(next);
     }
   });
 
   return (
     <>
-      {spots.map((p, i) =>
-        taken[i] ? null : (
+      {slots.map((p, i) =>
+        p.at !== null ? null : (
           <group
-            key={i}
+            key={`${i}-${p.x.toFixed(2)}`}
             position={[p.x, 0.25, p.z]}
             ref={(el) => {
               meshes.current[i] = el;

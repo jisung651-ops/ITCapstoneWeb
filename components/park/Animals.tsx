@@ -5,6 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { Label } from './Label';
 import { seeded } from './World';
+import { resolveCollisions, type Collider } from './colliders';
 import type { WanderArea } from './mapdefs';
 
 export type NpcKind = 'dog' | 'cat' | 'rabbit' | 'fox';
@@ -122,12 +123,14 @@ export function NpcAnimal({
   seed,
   playerPos,
   wander,
+  colliders,
 }: {
   kind: NpcKind;
   start: [number, number];
   seed: number;
   playerPos: { current: { x: number; z: number } };
   wander: WanderArea;
+  colliders?: Collider[];
 }) {
   const group = useRef<Group>(null);
   const inner = useRef<Group>(null);
@@ -178,6 +181,8 @@ export function NpcAnimal({
       while (diff < -Math.PI) diff += Math.PI * 2;
       s.rot += diff * Math.min(1, dt * 8);
     }
+    // 의자·나무 같은 고정 물체는 NPC도 통과하지 못한다
+    if (colliders) resolveCollisions(s, colliders, 0.5);
     // 눌렀을 때 폴짝 뛴다
     s.hop -= 16 * dt;
     s.hopY = Math.max(0, s.hopY + s.hop * dt);
