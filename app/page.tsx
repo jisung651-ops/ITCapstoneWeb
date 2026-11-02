@@ -168,6 +168,19 @@ export default async function Home() {
               </Link>
             ))}
           </div>
+          {/* 모든 글로 가는 링크를 홈에도 둬서 검색엔진과 방문자가 한 번에 닿게 한다 */}
+          <ul className="reveal flex flex-wrap gap-2 mt-6">
+            {GUIDES.slice(highlights.length).map((g) => (
+              <li key={g.slug}>
+                <Link
+                  href={`/guides/${g.slug}`}
+                  className="inline-block px-3.5 py-2 rounded-full bg-white border border-[#EBDCCF] hover:border-[#E8C7AE] text-xs sm:text-sm font-bold text-[#6D5344] transition-colors"
+                >
+                  {g.emoji} {g.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section aria-labelledby="community-heading">

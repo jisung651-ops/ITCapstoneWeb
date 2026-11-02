@@ -5,6 +5,8 @@ import { GUIDES, HEALTH_DISCLAIMER, guideBySlug } from '@/lib/guides';
 import { AFFILIATE_DISCLOSURE, shopHref } from '@/lib/affiliate';
 import { MEDIA_DISCLOSURE, instagramTagHref, youtubeSearchHref } from '@/lib/media';
 import { CalorieCalculator } from '@/components/CalorieCalculator';
+import { JsonLd } from '@/components/JsonLd';
+import { absoluteUrl, SITE_NAME } from '@/lib/site';
 
 export function generateStaticParams() {
   return GUIDES.map((g) => ({ slug: g.slug }));
@@ -31,6 +33,31 @@ export default async function GuidePage({ params }: PageProps<'/guides/[slug]'>)
 
   return (
     <article className="max-w-2xl mx-auto">
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'Article',
+              headline: guide.title,
+              description: guide.summary,
+              articleSection: guide.category,
+              inLanguage: 'ko-KR',
+              mainEntityOfPage: absoluteUrl(`/guides/${guide.slug}`),
+              image: absoluteUrl(`/guides/${guide.slug}/opengraph-image`),
+              publisher: { '@type': 'Organization', name: SITE_NAME, url: absoluteUrl('/') },
+            },
+            {
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: '홈', item: absoluteUrl('/') },
+                { '@type': 'ListItem', position: 2, name: '반려생활 정보', item: absoluteUrl('/guides') },
+                { '@type': 'ListItem', position: 3, name: guide.title, item: absoluteUrl(`/guides/${guide.slug}`) },
+              ],
+            },
+          ],
+        }}
+      />
       <Link href="/guides" className="text-xs font-bold text-[#C4552E]">
         ← 반려생활 정보
       </Link>
