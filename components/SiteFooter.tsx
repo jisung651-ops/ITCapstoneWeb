@@ -8,9 +8,9 @@ const LINK_GROUPS: { heading: string; links: { href: string; label: string; exte
   {
     heading: '정보',
     links: [
-      { href: '/dogs', label: '개' },
+      { href: '/dogs', label: '강아지' },
       { href: '/cats', label: '고양이' },
-      { href: '/others', label: '기타 동물' },
+      { href: '/others', label: '나만의 반려동물' },
       { href: '/guides', label: '전체 정보글' },
     ],
   },

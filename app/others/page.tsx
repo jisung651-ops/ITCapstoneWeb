@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { GUIDES, type GuideSpecies } from '@/lib/guides';
 
 export const metadata: Metadata = {
-  title: '기타 동물 정보',
-  description: '앵무새, 토끼 등 개·고양이 외 반려동물의 기본 케어 정보를 모았어요.',
+  title: '나만의 반려동물 정보',
+  description: '앵무새, 토끼 등 강아지·고양이 외 반려동물의 기본 케어 정보를 모았어요.',
 };
 
 const OTHER_SPECIES: { value: GuideSpecies; label: string; emoji: string }[] = [
@@ -20,9 +20,9 @@ export default function OthersPage() {
     <div className="space-y-8">
       <header className="animate-fade-up">
         <h1 className="font-hand text-4xl sm:text-5xl font-bold text-[#38281F]">
-          <span className="inline-block animate-float">🦜</span> 기타 동물 정보
+          <span className="inline-block animate-float">🦜</span> 나만의 반려동물 정보
         </h1>
-        <p className="text-sm text-[#7D6B5E] mt-1">개·고양이 외 반려동물과 건강하게 함께하기 위한 기본 정보를 모았어요.</p>
+        <p className="text-sm text-[#7D6B5E] mt-1">강아지·고양이 외 반려동물과 건강하게 함께하기 위한 기본 정보를 모았어요.</p>
       </header>
       {OTHER_SPECIES.map(({ value, label, emoji }) => {
         const items = guides.filter((g) => g.species === value);

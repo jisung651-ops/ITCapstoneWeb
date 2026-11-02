@@ -3,8 +3,8 @@ import { GUIDES } from '@/lib/guides';
 import { InfoCategoryHub } from '@/components/InfoCategoryHub';
 
 export const metadata: Metadata = {
-  title: '개 정보',
-  description: '강아지 예방접종 일정, 하루 적정 칼로리, 위험한 음식, 인기 견종까지 개를 위한 케어 정보를 모았어요.',
+  title: '강아지 정보',
+  description: '강아지 예방접종 일정, 하루 적정 칼로리, 위험한 음식, 인기 견종까지 강아지를 위한 케어 정보를 모았어요.',
 };
 
 export default function DogsPage() {
@@ -13,7 +13,7 @@ export default function DogsPage() {
   return (
     <InfoCategoryHub
       emoji="🐶"
-      title="개 정보"
+      title="강아지 정보"
       description="강아지와 건강하게 오래 함께하기 위한 기본 정보를 모았어요."
       guides={guides}
       community={{
