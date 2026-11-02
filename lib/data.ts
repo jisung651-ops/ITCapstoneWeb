@@ -217,3 +217,16 @@ export async function getAllPetSlugs() {
   const { data } = await supabase.from('pets').select('slug, created_at').limit(5000);
   return (data ?? []) as { slug: string; created_at: string }[];
 }
+
+/** 펫파크에 세울 동물들. 인기 순으로 최대 24마리만 보여 준다. */
+export async function getParkPets() {
+  if (!isSupabaseConfigured) return [] as PetSummary[];
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('pets')
+    .select(PET_SUMMARY)
+    .neq('avatar_url', '')
+    .order('treat_count', { ascending: false })
+    .limit(24);
+  return (data ?? []) as PetSummary[];
+}

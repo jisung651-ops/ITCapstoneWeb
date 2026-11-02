@@ -119,6 +119,12 @@ export default async function Home() {
             >
               우리 아이 자랑하기
             </Link>
+            <Link
+              href="/park"
+              className="hover-lift px-7 py-3.5 rounded-2xl bg-[#38281F]/70 hover:bg-[#38281F]/85 border border-white/40 text-white font-bold backdrop-blur-sm"
+            >
+              🎡 펫파크 놀러가기
+            </Link>
           </div>
           <p aria-hidden className="animate-float mt-10 text-xs font-bold text-white/80">아래로 스크롤 ↓</p>
         </div>
