@@ -10,3 +10,15 @@ export function resetControls() {
   controls.joy = { x: 0, y: 0 };
   controls.jump = false;
 }
+
+// 미니맵이 매 프레임 읽는 월드 상태. 3D 장면이 쓰고 미니맵(DOM)이 읽는다.
+export const world = {
+  player: { x: 0, z: 0, heading: 0 },
+  racers: [] as { x: number; z: number }[],
+  shells: [] as { x: number; z: number }[],
+};
+
+export function resetWorld() {
+  world.racers = [];
+  world.shells = [];
+}

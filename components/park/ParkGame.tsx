@@ -1,49 +1,83 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Vector3 } from 'three';
+import { Vector3, type Group } from 'three';
 import confetti from 'canvas-confetti';
-import { Hand, X } from 'lucide-react';
 import { addPats, giveTreat } from '@/lib/actions';
-import { TREAT_MENU } from '@/lib/treats';
 import { soundEffects } from '@/lib/audio';
 import { Avatar, type AvatarHandle, type AvatarStyle } from './Avatar';
-import { controls, resetControls } from './controls';
+import { GuideNpc, NpcAnimal } from './Animals';
+import { GuidePanel, RacePanel } from './InfoPanels';
 import { Label } from './Label';
-import { FOUNTAIN_RADIUS, NpcAnimal, PARK_RADIUS, Park, PetStand, standPositions, type ParkPet } from './World';
+import { Minimap, type MinimapMarker } from './Minimap';
+import { BeachWorld, Portal, Race, RaceGate, RaceWorld, Shells } from './Maps';
+import { COLORS, Joystick, PetPanel, StartScreen } from './Panels';
+import { MAPS, MAP_ORDER, SHELL_TOTAL, type MapDef, type MapId } from './mapdefs';
+import { controls, resetControls, resetWorld, world } from './controls';
+import { FOUNTAIN_RADIUS, Park, PetStand, standPositions, type ParkPet } from './World';
 
-const COLORS = ['#E87A5D', '#F2B84B', '#6FB86A', '#5AA9E6', '#9B7BE0', '#F28CB1'];
 const EMOTES = ['👋', '😊', '❤️', '🎉'];
-const NEAR_DISTANCE = 3.6;
+const PET_NEAR = 3.6;
+const NPC_NEAR = 3.4;
+
+interface Target {
+  key: string;
+  x: number;
+  z: number;
+  r: number;
+}
 
 interface SceneProps {
+  map: MapDef;
+  from: MapId | null;
   pets: ParkPet[];
   style: AvatarStyle;
   color: string;
   emote: { emoji: string; n: number } | null;
-  nearId: string | null;
-  onNear: (id: string | null) => void;
-  onSelect: (id: string) => void;
+  nearKey: string | null;
+  onNear: (key: string | null) => void;
+  onSelect: (key: string) => void;
+  onTravel: (to: MapId) => void;
+  onShells: (n: number) => void;
+  race: {
+    run: number;
+    cheerId: number | null;
+    onCountdown: (n: number | null) => void;
+    onDone: (order: number[]) => void;
+  };
 }
 
-/** 플레이어 이동 + 카메라 추적 + NPC/펫 배치 */
-function Scene({ pets, style, color, emote, nearId, onNear, onSelect }: SceneProps) {
+/** 플레이어 이동 + 카메라 추적 + 맵별 배치 */
+function Scene({ map, from, pets, style, color, emote, nearKey, onNear, onSelect, onTravel, onShells, race }: SceneProps) {
   const avatar = useRef<AvatarHandle>(null);
   const moving = useRef(false);
-  const pos = useRef({ x: 0, z: 17 });
+  const spawn = map.spawnFrom[from ?? 'plaza'] ?? map.spawn;
+  const pos = useRef({ x: spawn[0], z: spawn[1] });
   const heading = useRef(Math.PI);
   const vy = useRef(0);
   const y = useRef(0);
+  const born = useRef(0);
+  const nearRef = useRef<string | null>(null);
+  const traveled = useRef(false);
   const camTarget = useMemo(() => new Vector3(), []);
   const { camera } = useThree();
-  const stands = useMemo(() => standPositions(pets.length), [pets.length]);
-  const nearRef = useRef<string | null>(null);
+  const stands = useMemo(() => (map.id === 'plaza' ? standPositions(pets.length) : []), [map.id, pets.length]);
+
+  const targets = useMemo<Target[]>(() => {
+    const list: Target[] = pets.flatMap((p, i) =>
+      map.id === 'plaza' ? [{ key: `pet:${p.id}`, x: stands[i][0], z: stands[i][1], r: PET_NEAR }] : [],
+    );
+    list.push({ key: 'guide', x: map.guide[0], z: map.guide[1], r: NPC_NEAR });
+    if (map.gate) list.push({ key: 'gate', x: map.gate[0], z: map.gate[1], r: NPC_NEAR });
+    return list;
+  }, [map, pets, stands]);
 
   useEffect(() => {
-    camera.position.set(0, 9, 28);
-  }, [camera]);
+    born.current = performance.now();
+    camera.position.set(spawn[0], map.cam[0], spawn[1] + map.cam[1]);
+    return () => resetWorld();
+  }, [camera, spawn, map]);
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
@@ -67,14 +101,14 @@ function Scene({ pets, style, color, emote, nearId, onNear, onSelect }: ScenePro
       heading.current += diff * Math.min(1, dt * 12);
     }
 
-    // 분수는 통과하지 못하고, 공원 바깥으로도 나가지 못한다
+    // 광장의 분수는 통과하지 못하고, 맵 바깥으로도 나가지 못한다
     const r = Math.hypot(pos.current.x, pos.current.z);
-    if (r < FOUNTAIN_RADIUS + 0.5 && r > 0) {
+    if (map.id === 'plaza' && r < FOUNTAIN_RADIUS + 0.5 && r > 0) {
       pos.current.x *= (FOUNTAIN_RADIUS + 0.5) / r;
       pos.current.z *= (FOUNTAIN_RADIUS + 0.5) / r;
-    } else if (r > PARK_RADIUS) {
-      pos.current.x *= PARK_RADIUS / r;
-      pos.current.z *= PARK_RADIUS / r;
+    } else if (r > map.radius) {
+      pos.current.x *= map.radius / r;
+      pos.current.z *= map.radius / r;
     }
 
     // 점프
@@ -92,67 +126,94 @@ function Scene({ pets, style, color, emote, nearId, onNear, onSelect }: ScenePro
       g.position.set(pos.current.x, y.current, pos.current.z);
       g.rotation.y = heading.current;
     }
+    world.player.x = pos.current.x;
+    world.player.z = pos.current.z;
+    world.player.heading = heading.current;
 
     // 카메라: 플레이어 뒤쪽 위에서 부드럽게 따라간다
-    camTarget.set(pos.current.x, 9, pos.current.z + 11);
+    camTarget.set(pos.current.x, map.cam[0], pos.current.z + map.cam[1]);
     camera.position.lerp(camTarget, 1 - Math.exp(-5 * dt));
-    camera.lookAt(pos.current.x, 1.2, pos.current.z);
+    camera.lookAt(pos.current.x, 1.2, pos.current.z - map.cam[2]);
 
-    // 가장 가까운 펫 찾기
+    // 가장 가까운 만날 수 있는 대상
     let best: string | null = null;
-    let bestDist = NEAR_DISTANCE;
-    for (let i = 0; i < pets.length; i++) {
-      const [sx, sz] = stands[i];
-      const d = Math.hypot(sx - pos.current.x, sz - pos.current.z);
-      if (d < bestDist) {
+    let bestDist = Infinity;
+    for (const t of targets) {
+      const d = Math.hypot(t.x - pos.current.x, t.z - pos.current.z);
+      if (d < t.r && d < bestDist) {
         bestDist = d;
-        best = pets[i].id;
+        best = t.key;
       }
     }
     if (best !== nearRef.current) {
       nearRef.current = best;
       onNear(best);
     }
-  });
 
-  const npcs = useMemo(
-    () =>
-      [
-        { kind: 'dog', start: [-12, 6] },
-        { kind: 'cat', start: [12, 8] },
-        { kind: 'rabbit', start: [-6, -10] },
-        { kind: 'dog', start: [8, -12] },
-        { kind: 'cat', start: [-16, -4] },
-        { kind: 'rabbit', start: [17, -2] },
-        { kind: 'dog', start: [0, 24] },
-      ] as const,
-    [],
-  );
+    // 포털에 닿으면 이동한다 (막 도착했을 때는 잠깐 무시)
+    if (!traveled.current && performance.now() - born.current > 1500) {
+      for (const p of map.portals) {
+        if (Math.hypot(p.pos[0] - pos.current.x, p.pos[1] - pos.current.z) < 1.8) {
+          traveled.current = true;
+          onTravel(p.to);
+          break;
+        }
+      }
+    }
+  });
 
   return (
     <>
-      <color attach="background" args={['#BFE3F5']} />
-      <fog attach="fog" args={['#EAF4FA', 45, 110]} />
+      <color attach="background" args={[map.sky]} />
+      <fog attach="fog" args={[map.fog, 45, 110]} />
       <hemisphereLight args={['#FFFFFF', '#9AD18A', 0.9]} />
       <directionalLight
         position={[20, 35, 15]}
         intensity={1.5}
         castShadow
         shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-45}
-        shadow-camera-right={45}
-        shadow-camera-top={45}
-        shadow-camera-bottom={-45}
-        shadow-camera-far={120}
+        shadow-camera-left={-50}
+        shadow-camera-right={50}
+        shadow-camera-top={50}
+        shadow-camera-bottom={-50}
+        shadow-camera-far={130}
       />
 
-      <Park />
+      {map.id === 'plaza' && <Park />}
+      {map.id === 'race' && <RaceWorld />}
+      {map.id === 'beach' && <BeachWorld />}
 
-      {pets.map((p, i) => (
-        <PetStand key={p.id} pet={p} position={stands[i]} near={nearId === p.id} onSelect={() => onSelect(p.id)} />
+      {map.id === 'plaza' &&
+        pets.map((p, i) => (
+          <PetStand
+            key={p.id}
+            pet={p}
+            position={stands[i]}
+            near={nearKey === `pet:${p.id}`}
+            onSelect={() => onSelect(`pet:${p.id}`)}
+          />
+        ))}
+      {map.id === 'race' && map.gate && (
+        <>
+          <RaceGate pos={map.gate} near={nearKey === 'gate'} />
+          <Race run={race.run} cheerId={race.cheerId} onCountdown={race.onCountdown} onDone={race.onDone} />
+        </>
+      )}
+      {map.id === 'beach' && <Shells playerPos={pos} onCount={onShells} />}
+
+      {map.portals.map((p) => (
+        <Portal key={p.to} pos={p.pos} label={p.label} color={p.color} />
       ))}
-      {npcs.map((n, i) => (
-        <NpcAnimal key={i} kind={n.kind} start={[n.start[0], n.start[1]]} seed={101 + i * 37} playerPos={pos} />
+      <GuideNpc pos={map.guide} playerPos={pos} near={nearKey === 'guide'} onSelect={() => onSelect('guide')} />
+      {map.npcs.map((n, i) => (
+        <NpcAnimal
+          key={`${map.id}-${i}`}
+          kind={n.kind}
+          start={n.start}
+          seed={101 + i * 37}
+          playerPos={pos}
+          wander={map.wander}
+        />
       ))}
 
       <Avatar ref={avatar} style={style} color={color} movingRef={moving} />
@@ -162,8 +223,16 @@ function Scene({ pets, style, color, emote, nearId, onNear, onSelect }: ScenePro
 }
 
 /** 아바타 머리 위에 떠올랐다 사라지는 이모티콘 */
-function EmoteBubble({ emoji, pos, yRef }: { emoji: string; pos: React.MutableRefObject<{ x: number; z: number }>; yRef: React.MutableRefObject<number> }) {
-  const ref = useRef<import('three').Group>(null);
+function EmoteBubble({
+  emoji,
+  pos,
+  yRef,
+}: {
+  emoji: string;
+  pos: React.MutableRefObject<{ x: number; z: number }>;
+  yRef: React.MutableRefObject<number>;
+}) {
+  const ref = useRef<Group>(null);
   useFrame(() => {
     ref.current?.position.set(pos.current.x, yRef.current + 2.8, pos.current.z);
   });
@@ -174,217 +243,54 @@ function EmoteBubble({ emoji, pos, yRef }: { emoji: string; pos: React.MutableRe
   );
 }
 
-// ─────────────────────────────────────────────
-// DOM 오버레이 (시작 화면, 조작 버튼, 펫 패널)
-// ─────────────────────────────────────────────
-function Joystick() {
-  const base = useRef<HTMLDivElement>(null);
-  const [knob, setKnob] = useState({ x: 0, y: 0 });
-  const active = useRef(false);
-
-  const update = (e: React.PointerEvent) => {
-    const rect = base.current?.getBoundingClientRect();
-    if (!rect) return;
-    const max = rect.width / 2;
-    let dx = e.clientX - (rect.left + max);
-    let dy = e.clientY - (rect.top + max);
-    const d = Math.hypot(dx, dy);
-    if (d > max) {
-      dx = (dx / d) * max;
-      dy = (dy / d) * max;
-    }
-    setKnob({ x: dx, y: dy });
-    controls.joy = { x: dx / max, y: dy / max };
-  };
-  const end = () => {
-    active.current = false;
-    setKnob({ x: 0, y: 0 });
-    controls.joy = { x: 0, y: 0 };
-  };
-
-  return (
-    <div
-      ref={base}
-      className="w-28 h-28 rounded-full bg-white/50 border-2 border-white/80 backdrop-blur-sm touch-none select-none"
-      onPointerDown={(e) => {
-        active.current = true;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        update(e);
-      }}
-      onPointerMove={(e) => active.current && update(e)}
-      onPointerUp={end}
-      onPointerCancel={end}
-      aria-label="이동 조이스틱"
-    >
-      <div
-        className="w-12 h-12 rounded-full bg-[#E87A5D] shadow-md m-8 pointer-events-none"
-        style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }}
-      />
-    </div>
-  );
-}
-
-function PetPanel({
-  pet,
-  stats,
-  onClose,
-  onTreat,
-  onPat,
-}: {
-  pet: ParkPet;
-  stats: { treats: number; pats: number };
-  onClose: () => void;
-  onTreat: (emoji: string, soundType: 'pop' | 'chime' | 'sparkle' | 'purr') => void;
-  onPat: () => void;
-}) {
-  const treats = TREAT_MENU[pet.species].slice(0, 3);
-  const [line, setLine] = useState(pet.species === 'dog' ? '“랜선 집사님 왔다 멍!”' : '“...왔냐옹. 간식은?”');
-
-  return (
-    <div className="absolute inset-x-3 bottom-3 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-80 z-20 animate-fade-up rounded-3xl bg-white/95 backdrop-blur border border-[#EBDCCF] shadow-warm p-4">
-      <div className="flex items-start gap-3">
-        <img src={pet.avatar_url} alt="" className="w-14 h-14 rounded-2xl object-cover border-2 border-white shadow-sm" />
-        <div className="flex-1 min-w-0">
-          <p className="font-hand text-2xl font-bold text-[#38281F] leading-tight truncate">{pet.name}</p>
-          <p className="text-xs text-[#7D6B5E] truncate">{pet.breed || (pet.species === 'dog' ? '강아지' : '고양이')}</p>
-        </div>
-        <button type="button" onClick={onClose} aria-label="닫기" className="p-1.5 rounded-xl hover:bg-[#F5ECE1] text-[#7D6B5E]">
-          <X className="w-4 h-4" />
-        </button>
-      </div>
-      <p className="text-sm text-[#6D5344] mt-3">{line}</p>
-      <p className="text-xs text-[#A69385] mt-1">
-        🍖 간식 {stats.treats.toLocaleString()}개 · 🤚 쓰담 {stats.pats.toLocaleString()}번
-      </p>
-
-      <div className="grid grid-cols-4 gap-2 mt-3">
-        {treats.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            title={t.name}
-            onClick={() => {
-              onTreat(t.emoji, t.soundType);
-              setLine(t.thankYouMessages[Math.floor(Math.random() * t.thankYouMessages.length)]);
-            }}
-            className="hover-lift py-2 rounded-2xl bg-[#FFF3EA] border border-[#F2D6C4] text-2xl"
-          >
-            {t.emoji}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => {
-            onPat();
-            setLine('“으헤헤… 기분 좋다!”');
-          }}
-          className="hover-lift py-2 rounded-2xl bg-[#EEF4FF] border border-[#D3E0FA] text-[#4A63B0] flex items-center justify-center"
-          aria-label="쓰다듬기"
-          title="쓰다듬기"
-        >
-          <Hand className="w-6 h-6" />
-        </button>
-      </div>
-      <div className="flex items-center justify-between mt-3 text-xs">
-        {pet.demo ? (
-          <span className="text-[#A69385]">시연용 친구라 기록은 저장되지 않아요</span>
-        ) : (
-          <Link href={`/pet/${pet.slug}`} className="font-bold text-[#C4552E] hover:underline">
-            프로필 보러가기 →
-          </Link>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function StartScreen({
-  style,
-  color,
-  setStyle,
-  setColor,
-  onStart,
-}: {
-  style: AvatarStyle;
-  color: string;
-  setStyle: (s: AvatarStyle) => void;
-  setColor: (c: string) => void;
-  onStart: () => void;
-}) {
-  const options: { value: AvatarStyle; label: string; desc: string; icon: string }[] = [
-    { value: 'block', label: '블록형', desc: '네모네모 로블록스 느낌', icon: '🧱' },
-    { value: 'round', label: '둥근형', desc: '동글동글 귀여운 느낌', icon: '🧸' },
-  ];
-  return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#38281F]/45 backdrop-blur-sm p-4">
-      <div className="animate-pop-in w-full max-w-md rounded-[2rem] bg-[#FAF7F2] border border-[#EBDCCF] shadow-warm p-6 sm:p-8">
-        <p className="text-xs font-bold text-[#C4552E] mb-1">🐾 랜선 펫파크</p>
-        <h1 className="font-hand text-4xl font-bold text-[#38281F] mb-1">나만의 아바타를 골라요</h1>
-        <p className="text-sm text-[#6D5344] mb-5">공원을 돌아다니며 친구들에게 간식을 주고 쓰다듬어 보세요.</p>
-
-        <div className="grid grid-cols-2 gap-3 mb-5">
-          {options.map((o) => (
-            <button
-              key={o.value}
-              type="button"
-              onClick={() => setStyle(o.value)}
-              aria-pressed={style === o.value}
-              className={`hover-lift p-4 rounded-2xl border-2 text-left ${
-                style === o.value ? 'bg-white border-[#E87A5D]' : 'bg-white/60 border-[#EBDCCF]'
-              }`}
-            >
-              <span className="text-4xl block mb-1">{o.icon}</span>
-              <span className="font-bold text-[#38281F] block">{o.label}</span>
-              <span className="text-xs text-[#7D6B5E]">{o.desc}</span>
-            </button>
-          ))}
-        </div>
-
-        <p className="text-xs font-bold text-[#6D5344] mb-2">옷 색깔</p>
-        <div className="flex gap-2 mb-6">
-          {COLORS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setColor(c)}
-              aria-label={`색상 ${c}`}
-              aria-pressed={color === c}
-              className={`w-9 h-9 rounded-full border-4 ${color === c ? 'border-[#38281F]' : 'border-white'} shadow-sm`}
-              style={{ background: c }}
-            />
-          ))}
-        </div>
-
-        <button
-          type="button"
-          onClick={onStart}
-          className="hover-lift w-full py-3.5 rounded-2xl bg-[#E87A5D] hover:bg-[#D9694B] text-white font-bold text-lg shadow-sm"
-        >
-          공원에 놀러 가기
-        </button>
-        <p className="text-[11px] text-[#A69385] text-center mt-3">
-          이동: 방향키/WASD (모바일은 조이스틱) · 점프: 스페이스 · 만나기: E 또는 사진 클릭
-        </p>
-      </div>
-    </div>
-  );
+function targetLabel(key: string, pets: ParkPet[]) {
+  if (key === 'guide') return '길잡이 토리와 이야기하기';
+  if (key === 'gate') return '🏁 레이스 시작하기';
+  const pet = pets.find((p) => `pet:${p.id}` === key);
+  return pet ? `${pet.name} 만나기` : '';
 }
 
 export default function ParkGame({ pets }: { pets: ParkPet[] }) {
   const [started, setStarted] = useState(false);
   const [style, setStyle] = useState<AvatarStyle>('block');
   const [color, setColor] = useState(COLORS[0]);
-  const [nearId, setNearId] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [mapId, setMapId] = useState<MapId>('plaza');
+  const [from, setFrom] = useState<MapId | null>(null);
+  const [fading, setFading] = useState(false);
+  const [nearKey, setNearKey] = useState<string | null>(null);
+  const [panel, setPanel] = useState<string | null>(null);
   const [emote, setEmote] = useState<{ emoji: string; n: number } | null>(null);
   const [stats, setStats] = useState<Record<string, { treats: number; pats: number }>>(() =>
     Object.fromEntries(pets.map((p) => [p.id, { treats: p.treat_count, pats: p.pat_count }])),
   );
 
+  // 레이스
+  const [run, setRun] = useState(0);
+  const [cheerId, setCheerId] = useState<number | null>(null);
+  const [racePhase, setRacePhase] = useState<'idle' | 'running' | 'done'>('idle');
+  const [raceOrder, setRaceOrder] = useState<number[] | null>(null);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  // 해변
+  const [shells, setShells] = useState(0);
+  const [banner, setBanner] = useState<string | null>(null);
+
+  const map = MAPS[mapId];
   const pendingPats = useRef<{ id: string; count: number } | null>(null);
   const patTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const cheerRef = useRef<number | null>(null);
+  const traveling = useRef(false);
+  const allShells = useRef(false);
 
-  const selected = pets.find((p) => p.id === selectedId) ?? null;
+  const later = useCallback((fn: () => void, ms: number) => {
+    timers.current.push(setTimeout(fn, ms));
+  }, []);
+  useEffect(() => {
+    const list = timers.current;
+    return () => list.forEach(clearTimeout);
+  }, []);
+
+  const selectedPet = panel?.startsWith('pet:') ? (pets.find((p) => `pet:${p.id}` === panel) ?? null) : null;
 
   const flushPats = useCallback(() => {
     if (patTimer.current) clearTimeout(patTimer.current);
@@ -393,16 +299,89 @@ export default function ParkGame({ pets }: { pets: ParkPet[] }) {
     pendingPats.current = null;
     if (pending && pending.count > 0) void addPats(pending.id, pending.count);
   }, []);
-
   useEffect(() => () => flushPats(), [flushPats]);
 
-  const select = useCallback(
-    (id: string | null) => {
-      if (id !== selectedId) flushPats();
-      setSelectedId(id);
+  const openPanel = useCallback(
+    (key: string | null) => {
+      flushPats();
+      setPanel(key);
     },
-    [selectedId, flushPats],
+    [flushPats],
   );
+
+  const travel = useCallback(
+    (to: MapId) => {
+      if (traveling.current || to === mapId) return;
+      traveling.current = true;
+      setFading(true);
+      later(() => {
+        flushPats();
+        setFrom(mapId);
+        setMapId(to);
+        setPanel(null);
+        setNearKey(null);
+        setRun(0);
+        setRacePhase('idle');
+        setRaceOrder(null);
+        setCountdown(null);
+        setShells(0);
+        allShells.current = false;
+        resetControls();
+        setFading(false);
+        traveling.current = false;
+      }, 280);
+    },
+    [mapId, later, flushPats],
+  );
+
+  const onShells = useCallback(
+    (n: number) => {
+      setShells(n);
+      if (n > 0) soundEffects.playChime();
+      if (n === SHELL_TOTAL && !allShells.current) {
+        allShells.current = true;
+        confetti({ particleCount: 140, spread: 100, origin: { y: 0.6 } });
+        setEmote({ emoji: '🎉', n: Date.now() });
+        setBanner('🐚 조개를 모두 모았어요! 대단해요!');
+        later(() => setBanner(null), 4000);
+      }
+    },
+    [later],
+  );
+
+  const onCountdown = useCallback(
+    (n: number | null) => {
+      setCountdown(n);
+      if (n === 0) {
+        soundEffects.playSparkle();
+        later(() => setCountdown(null), 900);
+      } else if (n !== null) {
+        soundEffects.playPop();
+      }
+    },
+    [later],
+  );
+
+  const onRaceDone = useCallback(
+    (order: number[]) => {
+      setRaceOrder(order);
+      setRacePhase('done');
+      if (cheerRef.current === order[0]) {
+        confetti({ particleCount: 120, spread: 90, origin: { y: 0.6 } });
+        soundEffects.playSparkle();
+      }
+      later(() => setPanel('gate'), 1200);
+    },
+    [later],
+  );
+
+  const startRace = () => {
+    if (racePhase === 'running') return;
+    setRaceOrder(null);
+    setRacePhase('running');
+    setPanel(null);
+    setRun((r) => r + 1);
+  };
 
   useEffect(() => {
     if (!started) return;
@@ -412,9 +391,9 @@ export default function ParkGame({ pets }: { pets: ParkPet[] }) {
         e.preventDefault();
         controls.jump = true;
       } else if (k === 'e') {
-        if (nearId) select(nearId);
+        if (nearKey) openPanel(nearKey);
       } else if (k === 'escape') {
-        select(null);
+        openPanel(null);
       } else {
         controls.keys.add(k);
       }
@@ -427,43 +406,73 @@ export default function ParkGame({ pets }: { pets: ParkPet[] }) {
       window.removeEventListener('keyup', up);
       resetControls();
     };
-  }, [started, nearId, select]);
+  }, [started, nearKey, openPanel]);
 
   const onTreat = (emoji: string, soundType: 'pop' | 'chime' | 'sparkle' | 'purr') => {
-    if (!selected) return;
+    const pet = selectedPet;
+    if (!pet) return;
     if (soundType === 'pop') soundEffects.playPop();
     else if (soundType === 'chime') soundEffects.playChime();
     else if (soundType === 'sparkle') soundEffects.playSparkle();
     else soundEffects.playPurr();
     confetti({ particleCount: 40, spread: 70, origin: { y: 0.75 }, colors: ['#E87A5D', '#FFD166', '#06D6A0'] });
-    setStats((s) => ({ ...s, [selected.id]: { ...s[selected.id], treats: s[selected.id].treats + 1 } }));
+    setStats((s) => ({ ...s, [pet.id]: { ...s[pet.id], treats: s[pet.id].treats + 1 } }));
     setEmote({ emoji, n: Date.now() });
-    if (!selected.demo) void giveTreat(selected.id, false);
+    if (!pet.demo) void giveTreat(pet.id, false);
   };
 
   const onPat = () => {
-    if (!selected) return;
+    const pet = selectedPet;
+    if (!pet) return;
     soundEffects.playPurr();
-    setStats((s) => ({ ...s, [selected.id]: { ...s[selected.id], pats: s[selected.id].pats + 1 } }));
-    if (selected.demo) return;
+    setStats((s) => ({ ...s, [pet.id]: { ...s[pet.id], pats: s[pet.id].pats + 1 } }));
+    if (pet.demo) return;
     // 쓰다듬기는 모아서 한 번에 보낸다 (연타해도 요청이 폭주하지 않게)
     const cur = pendingPats.current;
-    pendingPats.current = { id: selected.id, count: (cur?.id === selected.id ? cur.count : 0) + 1 };
+    pendingPats.current = { id: pet.id, count: (cur?.id === pet.id ? cur.count : 0) + 1 };
     if (patTimer.current) clearTimeout(patTimer.current);
     patTimer.current = setTimeout(flushPats, 1200);
   };
+
+  const race = useMemo(
+    () => ({ run, cheerId, onCountdown, onDone: onRaceDone }),
+    [run, cheerId, onCountdown, onRaceDone],
+  );
+
+  const markers = useMemo<MinimapMarker[]>(() => {
+    const list: MinimapMarker[] = map.portals.map((p) => ({
+      x: p.pos[0],
+      z: p.pos[1],
+      color: p.color,
+      text: MAPS[p.to].emoji,
+    }));
+    list.push({ x: map.guide[0], z: map.guide[1], color: '#F2B84B', text: '🦊' });
+    if (map.gate) list.push({ x: map.gate[0], z: map.gate[1], color: '#38281F', text: '🏁' });
+    if (map.id === 'plaza') {
+      standPositions(pets.length).forEach(([x, z], i) =>
+        list.push({ x, z, color: pets[i].species === 'dog' ? '#E87A5D' : '#7B8FD6' }),
+      );
+    }
+    return list;
+  }, [map, pets]);
 
   return (
     <div className="relative w-full h-[calc(100svh-3.75rem)] overflow-hidden bg-[#BFE3F5] touch-none select-none">
       <Canvas shadows dpr={[1, 1.75]} camera={{ fov: 50, near: 0.1, far: 200 }}>
         <Scene
+          key={mapId}
+          map={map}
+          from={from}
           pets={pets}
           style={style}
           color={color}
           emote={emote}
-          nearId={nearId}
-          onNear={setNearId}
-          onSelect={select}
+          nearKey={nearKey}
+          onNear={setNearKey}
+          onSelect={openPanel}
+          onTravel={travel}
+          onShells={onShells}
+          race={race}
         />
       </Canvas>
 
@@ -473,32 +482,82 @@ export default function ParkGame({ pets }: { pets: ParkPet[] }) {
 
       {started && (
         <>
-          {/* 이모티콘 */}
-          <div className="absolute top-3 left-3 z-10 flex gap-1.5">
-            {EMOTES.map((e) => (
-              <button
-                key={e}
-                type="button"
-                onClick={() => setEmote({ emoji: e, n: Date.now() })}
-                aria-label={`이모티콘 ${e}`}
-                className="w-10 h-10 rounded-2xl bg-white/85 border border-[#EBDCCF] text-xl hover:scale-110 transition-transform"
-              >
-                {e}
-              </button>
-            ))}
+          {/* 왼쪽 위: 이모티콘 + 맵 이동 */}
+          <div className="absolute top-3 left-3 z-10 flex flex-col gap-1.5">
+            <div className="flex gap-1.5">
+              {EMOTES.map((e) => (
+                <button
+                  key={e}
+                  type="button"
+                  onClick={() => setEmote({ emoji: e, n: Date.now() })}
+                  aria-label={`이모티콘 ${e}`}
+                  className="w-10 h-10 rounded-2xl bg-white/85 border border-[#EBDCCF] text-xl hover:scale-110 transition-transform"
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-1.5">
+              {MAP_ORDER.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => travel(id)}
+                  aria-label={`맵 이동: ${MAPS[id].name}`}
+                  aria-pressed={id === mapId}
+                  title={MAPS[id].name}
+                  className={`w-10 h-10 rounded-2xl border text-xl transition-transform hover:scale-110 ${
+                    id === mapId ? 'bg-[#FFD166] border-[#E8B93A]' : 'bg-white/85 border-[#EBDCCF]'
+                  }`}
+                >
+                  {MAPS[id].emoji}
+                </button>
+              ))}
+            </div>
           </div>
 
+          {/* 위 가운데: 지금 있는 맵 */}
+          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-1.5 pointer-events-none">
+            <span className="px-4 py-1.5 rounded-full bg-white/90 border border-[#EBDCCF] text-sm font-bold text-[#38281F] shadow-sm whitespace-nowrap">
+              {map.emoji} {map.name}
+            </span>
+            {mapId === 'beach' && (
+              <span className="px-3 py-1 rounded-full bg-[#FFE3EB] border border-[#FFC2D3] text-xs font-bold text-[#C0446A]">
+                🐚 {shells}/{SHELL_TOTAL}
+              </span>
+            )}
+            {banner && (
+              <span className="animate-pop-in px-4 py-2 rounded-2xl bg-[#FFD166] text-sm font-bold text-[#38281F] shadow-warm">
+                {banner}
+              </span>
+            )}
+          </div>
+
+          {/* 레이스 카운트다운 */}
+          {countdown !== null && (
+            <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
+              <span
+                key={countdown}
+                className="animate-pop-in font-hand text-[8rem] font-bold text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.45)]"
+              >
+                {countdown === 0 ? 'GO!' : countdown}
+              </span>
+            </div>
+          )}
+
           {/* 가까이 가면 뜨는 안내 */}
-          {nearId && !selected && (
+          {nearKey && !panel && (
             <button
               type="button"
-              onClick={() => select(nearId)}
+              onClick={() => openPanel(nearKey)}
               className="hover-lift absolute left-1/2 -translate-x-1/2 bottom-32 sm:bottom-10 z-10 px-5 py-3 rounded-2xl bg-[#FFD166] text-[#38281F] font-bold shadow-warm animate-pop-in"
             >
               <span className="hidden sm:inline">[E] </span>
-              {pets.find((p) => p.id === nearId)?.name} 만나기
+              {targetLabel(nearKey, pets)}
             </button>
           )}
+
+          <Minimap map={map} markers={markers} />
 
           {/* 모바일 조작 */}
           <div className="absolute left-4 bottom-4 z-10 sm:hidden">
@@ -514,17 +573,37 @@ export default function ParkGame({ pets }: { pets: ParkPet[] }) {
             점프
           </button>
 
-          {selected && (
+          {selectedPet && (
             <PetPanel
-              pet={selected}
-              stats={stats[selected.id]}
-              onClose={() => select(null)}
+              pet={selectedPet}
+              stats={stats[selectedPet.id]}
+              onClose={() => openPanel(null)}
               onTreat={onTreat}
               onPat={onPat}
             />
           )}
+          {panel === 'guide' && <GuidePanel map={map} shells={shells} onClose={() => openPanel(null)} onTravel={travel} />}
+          {panel === 'gate' && (
+            <RacePanel
+              phase={racePhase}
+              cheerId={cheerId}
+              order={raceOrder}
+              onCheer={(id) => {
+                cheerRef.current = id;
+                setCheerId(id);
+              }}
+              onStart={startRace}
+              onClose={() => openPanel(null)}
+            />
+          )}
         </>
       )}
+
+      {/* 맵을 옮길 때 잠깐 화면을 가린다 */}
+      <div
+        aria-hidden
+        className={`absolute inset-0 z-40 bg-[#FAF7F2] pointer-events-none transition-opacity duration-300 ${fading ? 'opacity-100' : 'opacity-0'}`}
+      />
     </div>
   );
 }
