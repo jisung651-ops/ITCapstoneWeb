@@ -13,6 +13,8 @@ import { AppleTrees, BeachFun, CoinToss, useCmd, type BeachStat, type Cmd } from
 import { CoinPanel, ExchangePanel, GuidePanel, RacePanel } from './InfoPanels';
 import { Label } from './Label';
 import { Merchant } from './Merchant';
+import { ShopPanel } from './ShopPanel';
+import { SHOP_BY_ID, type Outfit } from './shop';
 import { Minimap, type MinimapMarker } from './Minimap';
 import { BeachWorld, LAPS, Portal, Race, RaceGate, RaceWorld, Shells, type RaceResult } from './Maps';
 import { COLORS, Joystick, PetPanel, StartScreen } from './Panels';
@@ -45,6 +47,7 @@ interface SceneProps {
   pets: ParkPet[];
   style: AvatarStyle;
   color: string;
+  outfit: Outfit;
   emote: { emoji: string; n: number } | null;
   nearKey: string | null;
   cmd: Cmd | null;
@@ -71,6 +74,7 @@ function Scene({
   pets,
   style,
   color,
+  outfit,
   emote,
   nearKey,
   cmd,
@@ -337,7 +341,7 @@ function Scene({
         />
       ))}
 
-      <Avatar ref={avatar} style={style} color={color} movingRef={moving} sittingRef={sitting} />
+      <Avatar ref={avatar} style={style} color={color} outfit={outfit} movingRef={moving} sittingRef={sitting} />
       {emote && <EmoteBubble key={emote.n} emoji={emote.emoji} pos={pos} yRef={y} />}
     </>
   );
@@ -412,6 +416,11 @@ export default function ParkGame({ pets }: { pets: ParkPet[] }) {
   const [banner, setBanner] = useState<string | null>(null);
 
   const map = MAPS[mapId];
+  // 기본 이모티콘 + 상점에서 산 이모티콘
+  const emotes = [
+    ...EMOTES,
+    ...wallet.owned.flatMap((id) => (SHOP_BY_ID[id]?.slot === 'emote' ? [SHOP_BY_ID[id].emoji] : [])),
+  ];
   const racing = racePhase === 'running';
   const pendingPats = useRef<{ id: string; count: number } | null>(null);
   const patTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -685,6 +694,7 @@ export default function ParkGame({ pets }: { pets: ParkPet[] }) {
           pets={pets}
           style={style}
           color={color}
+          outfit={wallet.equipped}
           emote={emote}
           nearKey={nearKey}
           cmd={cmd}
@@ -707,8 +717,8 @@ export default function ParkGame({ pets }: { pets: ParkPet[] }) {
         <>
           {/* 왼쪽 위: 이모티콘 + 맵 이동 */}
           <div className="absolute top-3 left-3 z-10 flex flex-col gap-1.5">
-            <div className="flex gap-1.5">
-              {EMOTES.map((e) => (
+            <div className="flex flex-wrap gap-1.5 max-w-[15.5rem]">
+              {emotes.map((e) => (
                 <button
                   key={e}
                   type="button"
@@ -737,6 +747,13 @@ export default function ParkGame({ pets }: { pets: ParkPet[] }) {
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              onClick={() => openPanel('shop')}
+              className="self-start px-3 h-10 rounded-2xl border bg-white/85 border-[#EBDCCF] text-sm font-bold text-[#38281F] hover:scale-105 transition-transform"
+            >
+              🛍️ 상점
+            </button>
           </div>
 
           {/* 위 가운데: 지금 있는 맵과 진행 상황 */}
@@ -834,6 +851,18 @@ export default function ParkGame({ pets }: { pets: ParkPet[] }) {
             />
           )}
           {panel === 'guide' && <GuidePanel map={map} onClose={() => openPanel(null)} onTravel={travel} />}
+          {panel === 'shop' && (
+            <ShopPanel
+              onClose={() => openPanel(null)}
+              onBought={(item) => {
+                soundEffects.playSparkle();
+                confetti({ particleCount: 50, spread: 70, origin: { y: 0.7 } });
+                if (item.slot === 'emote') setEmote({ emoji: item.emoji, n: Date.now() });
+                setBanner(`🛍️ ${item.name} 구매!`);
+                later(() => setBanner(null), 2200);
+              }}
+            />
+          )}
           {panel === 'fountain' && <CoinPanel onToss={onToss} onClose={() => openPanel(null)} />}
           {panel === 'merchant' && (
             <ExchangePanel

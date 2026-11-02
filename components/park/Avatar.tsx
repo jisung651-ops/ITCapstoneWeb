@@ -3,6 +3,8 @@
 import { forwardRef, useImperativeHandle, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
+import { Accessories } from './Accessories';
+import type { Outfit } from './shop';
 
 export type AvatarStyle = 'block' | 'round';
 
@@ -17,6 +19,8 @@ interface AvatarProps {
   movingRef: { current: boolean };
   /** 의자에 앉아 있는지 */
   sittingRef?: { current: boolean };
+  /** 입고 있는 복장 */
+  outfit?: Outfit;
 }
 
 const SKIN = '#FFDDB8';
@@ -38,7 +42,7 @@ function Face({ z, y, gap = 0.14, size = 0.045 }: { z: number; y: number; gap?: 
 }
 
 /** 로블록스풍 블록형 / 귀여운 둥근형 두 가지 아바타. 원점이 발바닥이다. */
-export const Avatar = forwardRef<AvatarHandle, AvatarProps>(function Avatar({ style, color, movingRef, sittingRef }, ref) {
+export const Avatar = forwardRef<AvatarHandle, AvatarProps>(function Avatar({ style, color, movingRef, sittingRef, outfit }, ref) {
   const root = useRef<Group>(null);
   const armL = useRef<Group>(null);
   const armR = useRef<Group>(null);
@@ -127,6 +131,7 @@ export const Avatar = forwardRef<AvatarHandle, AvatarProps>(function Avatar({ st
             <boxGeometry args={[0.68, 0.14, 0.62]} />
             <meshStandardMaterial color="#5A3D2B" />
           </mesh>
+          {outfit && <Accessories style="block" outfit={outfit} />}
         </group>
       </group>
     );
@@ -180,11 +185,14 @@ export const Avatar = forwardRef<AvatarHandle, AvatarProps>(function Avatar({ st
           <sphereGeometry args={[0.07, 12, 12]} />
           <meshStandardMaterial color="#FF9C8A" />
         </mesh>
-        {/* 머리 위 동그란 모자 장식 */}
-        <mesh position={[0, 1.98, 0]} castShadow>
-          <sphereGeometry args={[0.11, 14, 14]} />
-          <meshStandardMaterial color={color} />
-        </mesh>
+        {/* 머리 위 동그란 모자 장식 (머리 복장을 입으면 가린다) */}
+        {!outfit?.head && (
+          <mesh position={[0, 1.98, 0]} castShadow>
+            <sphereGeometry args={[0.11, 14, 14]} />
+            <meshStandardMaterial color={color} />
+          </mesh>
+        )}
+        {outfit && <Accessories style="round" outfit={outfit} />}
       </group>
     </group>
   );

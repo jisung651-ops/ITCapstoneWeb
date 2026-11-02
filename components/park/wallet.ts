@@ -1,13 +1,18 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { SHOP_BY_ID, type Outfit, type ShopSlot } from './shop';
 
-// 펫파크 내부 재화(크레딧)와 수집품 보관함.
+// 펫파크 내부 재화(크레딧)와 수집품 보관함, 산 물건과 입고 있는 복장.
 //
 // 지금은 이 브라우저의 localStorage에만 저장한다(임시). 브라우저 저장소는 사용자가 마음대로 고칠 수 있으므로
-// 나중에 복장·이모티콘 해금 상점을 만들 때는 서버(DB)로 옮기고, 지급량과 일일 한도도 서버에서 계산해야 한다.
+// 이 기능을 정식으로 열 때는 서버(DB)로 옮기고, 지급량·일일 한도·구매 검증도 서버에서 해야 한다.
 
 export interface Wallet {
+  /** 상점에서 산 상품 id */
+  owned: string[];
+  /** 지금 입고 있는 복장 */
+  equipped: Outfit;
   credits: number;
   /** 주운 조개 (교환 전) */
   shells: number;
@@ -39,7 +44,16 @@ function today() {
 }
 
 function fresh(): Wallet {
-  return { credits: 0, shells: 0, crabs: 0, day: today(), raceToday: 0, exchangeToday: 0 };
+  return {
+    owned: [],
+    equipped: { head: null, back: null },
+    credits: 0,
+    shells: 0,
+    crabs: 0,
+    day: today(),
+    raceToday: 0,
+    exchangeToday: 0,
+  };
 }
 
 function load(): Wallet {
@@ -53,6 +67,13 @@ function load(): Wallet {
     for (const k of ['credits', 'shells', 'crabs', 'raceToday', 'exchangeToday'] as const) {
       if (!Number.isFinite(w[k]) || w[k] < 0) w[k] = 0;
     }
+    // 목록에 없는 상품 id는 버리고, 입고 있는 복장은 실제로 가진 것만 인정한다
+    w.owned = Array.isArray(w.owned) ? [...new Set(w.owned.filter((id) => typeof id === 'string' && SHOP_BY_ID[id]))] : [];
+    const worn = (slot: 'head' | 'back') => {
+      const id = w.equipped?.[slot] ?? null;
+      return id && w.owned.includes(id) && SHOP_BY_ID[id]?.slot === slot ? id : null;
+    };
+    w.equipped = { head: worn('head'), back: worn('back') };
     return rollDay(w);
   } catch {
     return fresh();
@@ -167,4 +188,26 @@ export function exchangeAll(): ExchangeResult {
     exchangeToday: w.exchangeToday + granted,
   });
   return { shells, crabs, granted, limited: shells < w.shells || crabs < w.crabs };
+}
+
+export type BuyResult = { ok: true } | { ok: false; reason: 'unknown' | 'owned' | 'poor' };
+
+/** 크레딧으로 상품을 산다. 복장은 사자마자 입는다. */
+export function buyItem(id: string): BuyResult {
+  const item = SHOP_BY_ID[id];
+  if (!item) return { ok: false, reason: 'unknown' };
+  const w = rollDay(snapshot());
+  if (w.owned.includes(id)) return { ok: false, reason: 'owned' };
+  if (w.credits < item.price) return { ok: false, reason: 'poor' };
+  const equipped =
+    item.slot === 'emote' ? w.equipped : { ...w.equipped, [item.slot]: id };
+  commit({ ...w, credits: w.credits - item.price, owned: [...w.owned, id], equipped });
+  return { ok: true };
+}
+
+/** 가진 복장을 입거나 벗는다. 이미 입고 있으면 벗고, 비어 있는 칸에 null을 주면 벗는다. */
+export function equipItem(slot: Exclude<ShopSlot, 'emote'>, id: string | null) {
+  const w = rollDay(snapshot());
+  if (id !== null && (!w.owned.includes(id) || SHOP_BY_ID[id]?.slot !== slot)) return;
+  commit({ ...w, equipped: { ...w.equipped, [slot]: w.equipped[slot] === id ? null : id } });
 }
