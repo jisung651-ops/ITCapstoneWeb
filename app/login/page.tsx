@@ -17,7 +17,7 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
   return (
     <div className="max-w-sm mx-auto my-6 bg-white rounded-3xl border border-[#EBDCCF] p-6 sm:p-8 text-center">
       <p className="text-4xl mb-2">🐾</p>
-      <h1 className="text-xl font-extrabold text-[#38281F] mb-1">랜선 자랑 시작하기</h1>
+      <h1 className="text-xl font-extrabold text-[#38281F] mb-1">랜선펫파크 시작하기</h1>
       <p className="text-sm text-[#7D6B5E] mb-6">로그인하면 우리 아이를 등록하고, 응원과 좋아요를 남길 수 있어요.</p>
       <LoginButtons next={next} />
       {params.error && (

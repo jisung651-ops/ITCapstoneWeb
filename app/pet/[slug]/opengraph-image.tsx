@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og';
 import { getPetBySlug } from '@/lib/data';
 import { absoluteUrl, SITE_NAME } from '@/lib/site';
 
-export const alt = '반려동물 랜선 자랑 카드';
+export const alt = '랜선펫파크 반려동물 카드';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -20,7 +20,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const { slug } = await params;
   const pet = await getPetBySlug(slug);
 
-  const name = pet?.name ?? '랜선 자랑';
+  const name = pet?.name ?? SITE_NAME;
   const headline = pet ? `${name}에게 간식 주고 가세요!` : SITE_NAME;
   const counter = pet ? `🍖 간식 ${pet.treat_count.toLocaleString()}개 받았어요` : '';
   const sub = pet ? (pet.breed || (pet.species === 'dog' ? '강아지' : '고양이')) : '';

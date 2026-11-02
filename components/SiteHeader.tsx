@@ -1,6 +1,8 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { Bell, UserRound } from 'lucide-react';
 import { getUnreadCount, getViewer } from '@/lib/data';
+import { SITE_NAME } from '@/lib/site';
 import { SoundToggle } from './SoundToggle';
 
 const NAV = [
@@ -19,10 +21,15 @@ export async function SiteHeader() {
     <header className="sticky top-0 z-40 bg-[#FAF7F2]/90 backdrop-blur-md border-b border-[#EBDCCF]">
       <div className="max-w-6xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
         <Link href="/" className="group flex items-center gap-2 shrink-0">
-          <span className="w-9 h-9 rounded-2xl bg-[#E87A5D] text-white flex items-center justify-center shadow-sm text-lg transition-transform duration-200 group-hover:rotate-12 group-hover:scale-110">
-            🐾
-          </span>
-          <span className="hidden sm:block font-hand text-xl font-bold text-[#38281F] leading-tight">랜선 자랑</span>
+          <Image
+            src="/logo.svg"
+            alt=""
+            width={36}
+            height={36}
+            priority
+            className="w-9 h-9 rounded-2xl shadow-sm transition-transform duration-200 group-hover:rotate-12 group-hover:scale-110"
+          />
+          <span className="hidden sm:block font-hand text-xl font-bold text-[#38281F] leading-tight">{SITE_NAME}</span>
         </Link>
 
         <nav aria-label="주요 메뉴" className="flex items-center gap-0.5 overflow-x-auto scrollbar-none">

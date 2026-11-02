@@ -102,7 +102,7 @@ export default async function Home() {
         <div aria-hidden className="absolute inset-x-0 bottom-0 h-40 -z-10 bg-gradient-to-t from-[#FAF7F2] to-transparent" />
 
         <div className="px-6 py-20 text-center text-white max-w-3xl">
-          <p className="animate-fade-up text-sm sm:text-base font-bold text-[#FFD9C7] mb-4">🐾 반려동물 케어 대백과 · 랜선 자랑</p>
+          <p className="animate-fade-up text-sm sm:text-base font-bold text-[#FFD9C7] mb-4">🐾 랜선펫파크 · 반려동물 케어 대백과</p>
           <h1 className="animate-fade-up [animation-delay:.08s] font-hand text-5xl sm:text-7xl font-bold leading-[1.15] mb-5 drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]">
             반려동물, 제대로 알고 함께해요
           </h1>

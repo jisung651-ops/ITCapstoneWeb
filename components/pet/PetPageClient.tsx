@@ -7,6 +7,7 @@ import type { Challenge } from '@/lib/challenges';
 import type { TreatItem } from '@/lib/treats';
 import { addPats, giveTreat } from '@/lib/actions';
 import { ShareButton } from '@/components/ShareButton';
+import { SITE_NAME } from '@/lib/site';
 import { PetProfile } from './PetProfile';
 import { TreatStation } from './TreatStation';
 import { PhotoGallery } from './PhotoGallery';
@@ -127,7 +128,7 @@ export function PetPageClient({
 
       <aside aria-label="빠른 조작 메뉴" className="fixed bottom-5 right-5 z-40 flex items-center gap-2">
         <ShareButton
-          title={`${pet.name} | 우리 집 반려동물 랜선 자랑`}
+          title={`${pet.name} | ${SITE_NAME}`}
           text={`${pet.name}에게 간식 하나 주고 가세요! 🍖 오늘 벌써 ${todayTreats}개 받았어요`}
         />
         <button

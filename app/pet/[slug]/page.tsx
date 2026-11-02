@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: PageProps<'/pet/[slug]'>): Pr
     title: `${pet.name} (${pet.species === 'dog' ? '강아지' : '고양이'}${pet.breed ? ` · ${pet.breed}` : ''})`,
     description,
     alternates: { canonical: `/pet/${pet.slug}` },
-    openGraph: { title: `${pet.name}의 랜선 자랑 페이지`, description, url: `/pet/${pet.slug}` },
+    openGraph: { title: `${pet.name}의 랜선펫파크 페이지`, description, url: `/pet/${pet.slug}` },
   };
 }
 

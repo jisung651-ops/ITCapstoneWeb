@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { AFFILIATE_DISCLOSURE } from '@/lib/affiliate';
 import { HEALTH_DISCLAIMER } from '@/lib/guides';
+import { SITE_NAME, SITE_TAGLINE } from '@/lib/site';
 
 const CONTACT_EMAIL = 'plmn0987@dongyang.ac.kr';
 
@@ -41,7 +42,8 @@ export function SiteFooter() {
           <div className="col-span-2 sm:col-span-1">
             <div className="flex items-center gap-1.5 text-[#8C532E] mb-2">
               <span className="animate-float">🐾</span>
-              <span className="font-hand text-xl font-bold leading-tight">우리 집 반려동물 랜선 자랑</span>
+              <span className="font-hand text-xl font-bold leading-tight">{SITE_NAME}</span>
+              <span className="text-[11px] font-semibold text-[#A69385]">{SITE_TAGLINE}</span>
             </div>
             <p className="text-xs text-[#8C7B6F] leading-relaxed">
               모든 반려동물이 따뜻한 보금자리에서 사랑받으며 매일 맛있는 간식을 먹는 세상을 꿈꿉니다.
@@ -80,7 +82,7 @@ export function SiteFooter() {
           <p className="text-[11px] text-[#A69385] leading-relaxed">{AFFILIATE_DISCLOSURE}</p>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[11px] text-[#A69385]">
-            <span>© 2026 우리 집 반려동물 랜선 자랑</span>
+            <span>© 2026 {SITE_NAME}</span>
             <span aria-hidden className="text-[#D5BCAB]">|</span>
             <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-[#6D5344]">
               문의 {CONTACT_EMAIL}
