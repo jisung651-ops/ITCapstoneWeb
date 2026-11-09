@@ -46,7 +46,7 @@ export default async function CommunityPage({ searchParams }: PageProps<'/commun
           <span className="inline-block animate-float">🐶</span>
           <span className="inline-block animate-float [animation-delay:.6s]">🐱</span>
         </p>
-        <h1 className="font-hand text-4xl sm:text-6xl font-bold text-[#38281F] mb-3">우리 아이, 랜선으로 자랑해요</h1>
+        <h1 className="font-hand text-4xl sm:text-5xl font-bold text-[#38281F] mb-3">우리 아이, 랜선으로 자랑해요</h1>
         <p className="text-sm sm:text-base text-[#6D5344] mb-5 max-w-xl mx-auto leading-relaxed">
           프로필과 일상 사진을 올리고 링크를 공유하면, 랜선 집사들이 간식과 응원을 보내줘요.
         </p>

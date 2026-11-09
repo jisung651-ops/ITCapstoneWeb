@@ -2,12 +2,12 @@
 
 /* ──────────────────────────────────────────────
    디자인 토큰 — 따뜻한 그림책 팔레트
-   layout.tsx에서 불러오는 Gaegu/Pretendard를 여기서 실제로 연결한다.
+   layout.tsx에서 불러오는 Dongle/Pretendard를 여기서 실제로 연결한다.
    ────────────────────────────────────────────── */
 @theme {
   --font-sans: "Pretendard Variable", "Pretendard", ui-sans-serif, system-ui, "Apple SD Gothic Neo",
     "Malgun Gothic", sans-serif;
-  --font-hand: "Gaegu", "Pretendard Variable", "Pretendard", cursive;
+  --font-hand: "Dongle", "Pretendard Variable", "Pretendard", sans-serif;
 
   --color-cream: #faf7f2;
   --color-ink: #38281f;
@@ -43,11 +43,13 @@
     text-wrap: pretty;
   }
 
-  /* 큰 제목은 손글씨체로 — 대백과지만 딱딱하지 않게.
-     Gaegu는 획이 얇아 한 단계 굵고 크게 써야 균형이 맞는다. */
+  /* 큰 제목은 가볍고 동글동글한 Dongle로 — 대백과지만 딱딱하지 않게.
+     Dongle은 글자 자체가 작게 설계돼 있어서, 같은 font-size로는 본문보다 작아 보인다.
+     그래서 이 클래스가 붙은 곳은 한꺼번에 1.4배 키워 Tailwind 글자 크기 클래스를 그대로 쓴다. */
   .font-hand {
     font-family: var(--font-hand);
-    letter-spacing: 0.01em;
+    zoom: 1.4;
+    line-height: 1.1;
   }
 }
 

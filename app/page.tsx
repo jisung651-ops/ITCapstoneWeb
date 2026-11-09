@@ -103,7 +103,7 @@ export default async function Home() {
 
         <div className="px-6 py-20 text-center text-white max-w-3xl">
           <p className="animate-fade-up text-sm sm:text-base font-bold text-[#FFD9C7] mb-4">🐾 랜선펫파크 · 반려동물 케어 대백과</p>
-          <h1 className="animate-fade-up [animation-delay:.08s] font-hand text-5xl sm:text-7xl font-bold leading-[1.15] mb-5 drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]">
+          <h1 className="animate-fade-up [animation-delay:.08s] font-hand text-4xl sm:text-6xl font-bold leading-[1.25] mb-5 drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]">
             반려동물, 제대로 알고 함께해요
           </h1>
           <p className="animate-fade-up [animation-delay:.16s] text-base sm:text-lg leading-relaxed text-white/90 mb-9 max-w-xl mx-auto">
@@ -133,7 +133,7 @@ export default async function Home() {
       {/* 이어지는 구역 — 첫 화면에 맞춰 넓게 쓴다 */}
       <div className="max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-12 pt-16 pb-12 sm:pt-24 sm:pb-16 space-y-20 sm:space-y-28">
         <section aria-labelledby="categories-heading">
-          <h2 id="categories-heading" className="reveal font-hand text-4xl sm:text-6xl font-bold text-[#38281F] mb-3">
+          <h2 id="categories-heading" className="reveal font-hand text-3xl sm:text-5xl font-bold leading-snug text-[#38281F] mb-3">
             어떤 아이와 함께하고 있나요?
           </h2>
           <p className="reveal text-[#6D5344] mb-8 sm:mb-10">분류를 고르면 필요한 정보만 모아서 보여드려요.</p>
@@ -154,7 +154,7 @@ export default async function Home() {
 
         <section aria-labelledby="highlights-heading">
           <div className="flex items-end justify-between gap-4 mb-8 sm:mb-10">
-            <h2 id="highlights-heading" className="reveal font-hand text-4xl sm:text-6xl font-bold text-[#38281F]">
+            <h2 id="highlights-heading" className="reveal font-hand text-3xl sm:text-5xl font-bold leading-snug text-[#38281F]">
               📖 이런 정보들을 찾아볼 수 있어요
             </h2>
             <Link href="/guides" className="shrink-0 text-sm font-bold text-[#C4552E] hover:underline">
@@ -190,7 +190,7 @@ export default async function Home() {
         </section>
 
         <section aria-labelledby="community-heading">
-          <h2 id="community-heading" className="reveal font-hand text-4xl sm:text-6xl font-bold text-[#38281F] mb-8 sm:mb-10">
+          <h2 id="community-heading" className="reveal font-hand text-3xl sm:text-5xl font-bold leading-snug text-[#38281F] mb-8 sm:mb-10">
             🐾 우리 아이도 자랑해보세요
           </h2>
           <div className="reveal rounded-[2rem] bg-[#FFF8E6] border border-[#F6E0A8] p-6 sm:p-10 shadow-warm flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-12">
@@ -198,7 +198,7 @@ export default async function Home() {
               <span className="animate-float text-6xl sm:text-7xl">{challenge.emoji}</span>
               <div className="min-w-0">
                 <p className="text-xs font-bold text-[#B8860B] mb-1">이번 주 커뮤니티 챌린지</p>
-                <p className="font-hand text-3xl sm:text-5xl font-bold text-[#38281F] leading-tight">
+                <p className="font-hand text-2xl sm:text-4xl font-bold text-[#38281F] leading-snug">
                   {challenge.hashtag} {challenge.title}
                 </p>
                 <p className="text-sm text-[#7D6B5E] mt-1">{challenge.description}</p>
@@ -222,7 +222,7 @@ export default async function Home() {
         </section>
 
         <section aria-labelledby="more-heading">
-          <h2 id="more-heading" className="reveal font-hand text-4xl sm:text-6xl font-bold text-[#38281F] mb-8 sm:mb-10">
+          <h2 id="more-heading" className="reveal font-hand text-3xl sm:text-5xl font-bold leading-snug text-[#38281F] mb-8 sm:mb-10">
             더 놀러 가볼까요?
           </h2>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
