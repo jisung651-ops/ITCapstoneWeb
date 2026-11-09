@@ -448,7 +448,7 @@ export const GUIDES: Guide[] = [
     slug: 'cat-grooming-basics',
     title: '고양이 그루밍, 사람이 도와줘야 하는 부분',
     summary: '고양이는 스스로 그루밍하지만 장모종 빗질, 헤어볼 관리, 발톱 관리는 사람 손이 필요해요.',
-    emoji: '🪮',
+    emoji: '🛁',
     species: 'cat',
     category: '미용',
     shopQueries: ['고양이 빗', '고양이 헤어볼 영양제', '고양이 발톱깎이'],
