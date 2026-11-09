@@ -108,6 +108,7 @@ export default async function Home() {
           </h1>
           <p className="animate-fade-up [animation-delay:.16s] text-base sm:text-lg leading-relaxed text-white/90 mb-9 max-w-xl mx-auto">
             강아지·고양이·나만의 반려동물까지, 건강·영양·품종 정보를 한곳에서 찾고 우리 아이 사진도 마음껏 자랑하는 반려동물 사이트예요.
+            3D 펫파크에서는 우리 아이 캐릭터로 레이스와 해변 놀이를 즐길 수 있어요.
           </p>
           <div className="animate-fade-up [animation-delay:.24s] flex flex-wrap justify-center gap-3">
             <Link href="/dogs" className="hover-lift px-7 py-3.5 rounded-2xl bg-[#E87A5D] hover:bg-[#D9694B] text-white font-bold shadow-sm">
