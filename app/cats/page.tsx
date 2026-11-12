@@ -16,6 +16,12 @@ export default function CatsPage() {
       title="고양이 정보"
       description="고양이와 건강하게 오래 함께하기 위한 기본 정보를 모았어요."
       guides={guides}
+      breeds={{
+        href: '/cats/breeds',
+        emoji: '🐾',
+        title: '묘종 백과사전 보러가기',
+        description: '크기, 수명, 털빠짐, 주의할 질병까지 품종별로 정리했어요.',
+      }}
       community={{
         href: '/community?species=cat#explore',
         emoji: '🐱',

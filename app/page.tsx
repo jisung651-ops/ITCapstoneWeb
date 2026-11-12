@@ -38,22 +38,15 @@ const CATEGORIES = [
     href: '/dogs',
     emoji: '🐶',
     title: '강아지',
-    description: '예방접종, 하루 칼로리, 위험한 음식, 인기 견종까지',
+    description: '예방접종, 하루 칼로리, 위험한 음식, 품종 백과사전까지',
     tint: 'bg-[#FFF1EA]',
   },
   {
     href: '/cats',
     emoji: '🐱',
     title: '고양이',
-    description: '실내 고양이 접종부터 위험한 식물·음식, 묘종 정보까지',
+    description: '실내 고양이 접종부터 위험한 식물·음식, 묘종 백과사전까지',
     tint: 'bg-[#EEF4FF]',
-  },
-  {
-    href: '/others',
-    emoji: '🦜',
-    title: '나만의 반려동물',
-    description: '앵무새, 토끼 등 우리 집만의 특별한 가족을 위한 기본 케어',
-    tint: 'bg-[#F0F7EE]',
   },
 ];
 
@@ -107,7 +100,7 @@ export default async function Home() {
             반려동물, 제대로 알고 함께해요
           </h1>
           <p className="animate-fade-up [animation-delay:.16s] text-base sm:text-lg leading-relaxed text-white/90 mb-9 max-w-xl mx-auto">
-            강아지·고양이·나만의 반려동물까지, 건강·영양·품종 정보를 한곳에서 찾고 우리 아이 사진도 마음껏 자랑하는 반려동물 사이트예요.
+            강아지·고양이의 건강·영양·품종 정보를 한곳에서 찾고 우리 아이 사진도 마음껏 자랑하는 반려동물 사이트예요.
             3D 펫파크에서는 우리 아이 캐릭터로 레이스와 해변 놀이를 즐길 수 있어요.
           </p>
           <div className="animate-fade-up [animation-delay:.24s] flex flex-wrap justify-center gap-3">
@@ -138,7 +131,7 @@ export default async function Home() {
             어떤 아이와 함께하고 있나요?
           </h2>
           <p className="reveal text-[#6D5344] mb-8 sm:mb-10">분류를 고르면 필요한 정보만 모아서 보여드려요.</p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             {CATEGORIES.map((c) => (
               <Link
                 key={c.href}

@@ -7,7 +7,7 @@ interface CategoryGroup {
 }
 
 const GROUPS: CategoryGroup[] = [
-  { label: '기본 정보', categories: ['건강', '영양', '품종'] },
+  { label: '기본 정보', categories: ['건강', '영양'] },
   { label: '생활 케어', categories: ['미용', '용품', '훈련'] },
 ];
 
@@ -16,6 +16,12 @@ interface InfoCategoryHubProps {
   title: string;
   description: string;
   guides: Guide[];
+  breeds: {
+    href: string;
+    emoji: string;
+    title: string;
+    description: string;
+  };
   community: {
     href: string;
     emoji: string;
@@ -24,7 +30,7 @@ interface InfoCategoryHubProps {
   };
 }
 
-export function InfoCategoryHub({ emoji, title, description, guides, community }: InfoCategoryHubProps) {
+export function InfoCategoryHub({ emoji, title, description, guides, breeds, community }: InfoCategoryHubProps) {
   const groups = GROUPS.map((group) => ({
     ...group,
     categories: group.categories.filter((category) => guides.some((g) => g.category === category)),
@@ -40,6 +46,18 @@ export function InfoCategoryHub({ emoji, title, description, guides, community }
         </h1>
         <p className="text-sm text-[#7D6B5E] mt-1">{description}</p>
       </header>
+
+      <Link
+        href={breeds.href}
+        className="hover-lift flex items-center gap-4 p-5 rounded-3xl bg-[#FFF1EA] border border-[#F2C9AF]"
+      >
+        <span className="emoji-react text-4xl">{breeds.emoji}</span>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-extrabold text-[#38281F]">{breeds.title}</p>
+          <p className="text-xs text-[#7D6B5E]">{breeds.description}</p>
+        </div>
+        <span className="text-sm font-bold text-[#C4552E] whitespace-nowrap">가기 →</span>
+      </Link>
 
       {allCategories.length > 1 && (
         <nav aria-label="카테고리 바로가기" className="stagger flex flex-wrap gap-2">

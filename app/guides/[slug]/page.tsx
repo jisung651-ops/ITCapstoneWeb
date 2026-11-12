@@ -100,9 +100,7 @@ export default async function GuidePage({ params }: PageProps<'/guides/[slug]'>)
         ))}
       </div>
 
-      {guide.category !== '품종' && (
-        <p className="mt-8 p-4 rounded-2xl bg-[#F5ECE1] text-xs text-[#6D5344] leading-relaxed">⚠️ {HEALTH_DISCLAIMER}</p>
-      )}
+      <p className="mt-8 p-4 rounded-2xl bg-[#F5ECE1] text-xs text-[#6D5344] leading-relaxed">⚠️ {HEALTH_DISCLAIMER}</p>
 
       {guide.media && (guide.media.youtubeQuery || guide.media.instagramTag) && (
         <aside className="mt-8 p-5 rounded-3xl bg-white border border-[#EBDCCF]">

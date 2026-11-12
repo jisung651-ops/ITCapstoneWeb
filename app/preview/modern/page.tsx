@@ -11,7 +11,6 @@ export const metadata: Metadata = {
 const CATEGORIES = [
   { href: '/dogs', emoji: '🐶', title: '개', count: GUIDES.filter((g) => g.species === 'dog' || g.species === 'both').length, tint: 'bg-[#FFF1EA]' },
   { href: '/cats', emoji: '🐱', title: '고양이', count: GUIDES.filter((g) => g.species === 'cat' || g.species === 'both').length, tint: 'bg-[#EEF4FF]' },
-  { href: '/others', emoji: '🦜', title: '기타', count: GUIDES.filter((g) => ['parrot', 'rabbit', 'other'].includes(g.species)).length, tint: 'bg-[#F0F7EE]' },
 ];
 
 const CATEGORY_LABELS = ['건강', '영양', '품종', '미용', '용품', '훈련', '기초 케어'];
