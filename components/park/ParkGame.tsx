@@ -7,7 +7,7 @@ import confetti from 'canvas-confetti';
 import { addPats, giveTreat } from '@/lib/actions';
 import { soundEffects } from '@/lib/audio';
 import { Avatar, type AvatarHandle, type AvatarStyle } from './Avatar';
-import { GuideNpc, NpcAnimal } from './Animals';
+import { GuideNpc, NPC_STYLE, NpcAnimal, type NpcKind } from './Animals';
 import { mapColliders, resolveCollisions } from './colliders';
 import { AppleTrees, BeachFun, CoinToss, useCmd, type BeachStat, type Cmd } from './Extras';
 import { CoinPanel, ExchangePanel, GuidePanel, RacePanel } from './InfoPanels';
@@ -27,6 +27,7 @@ import { Park, PetStand, standPositions, type ParkPet } from './World';
 const EMOTES = ['👋', '😊', '❤️', '🎉'];
 const PET_NEAR = 3.6;
 const NPC_NEAR = 3.4;
+const CRITTER_NEAR = 2.8;
 const WALK_SPEED = 6;
 const BUFF_SPEED = 9.5;
 const PLAYER_RADIUS = 0.45;
@@ -50,6 +51,8 @@ interface SceneProps {
   outfit: Outfit;
   emote: { emoji: string; n: number } | null;
   nearKey: string | null;
+  panel: string | null;
+  npcFocusKey: string | null;
   cmd: Cmd | null;
   coin: Cmd | null;
   onNear: (key: string | null) => void;
@@ -77,6 +80,8 @@ function Scene({
   outfit,
   emote,
   nearKey,
+  panel,
+  npcFocusKey,
   cmd,
   coin,
   onNear,
@@ -104,6 +109,12 @@ function Scene({
   const takeCmd = useCmd(cmd);
   const stands = useMemo(() => (map.id === 'plaza' ? standPositions(pets.length) : []), [map.id, pets.length]);
   const colliders = useMemo(() => mapColliders(map, stands), [map, stands]);
+  const focusPetKey = panel && panel.startsWith('pet:') ? panel : null;
+  const focusStand = focusPetKey ? stands[pets.findIndex((p) => `pet:${p.id}` === focusPetKey)] : undefined;
+  // 장식용 동물들이 매 프레임 자기 좌표를 써 두는 곳 — 근접 판정과 카메라 포커스에 쓴다
+  const critterPos = useMemo(() => map.npcs.map(() => ({ current: { x: 0, z: 0 } })), [map.npcs]);
+  const focusCritterIdx = npcFocusKey?.startsWith('npc:') ? Number(npcFocusKey.slice(4)) : null;
+  const focusCritter = focusCritterIdx !== null ? critterPos[focusCritterIdx]?.current : undefined;
 
   const targets = useMemo<Target[]>(() => {
     const list: Target[] = [];
@@ -153,6 +164,9 @@ function Scene({
 
     // 레이스 중에는 내 아바타 대신 조종하는 동물이 움직인다
     if (racing) {
+      moving.current = false;
+    } else if (focusPetKey || npcFocusKey) {
+      // 동물과 교감 중에는 카메라가 그 자리에 고정되므로 이동을 멈춘다
       moving.current = false;
     } else if (sitting.current) {
       moving.current = false;
@@ -214,19 +228,30 @@ function Scene({
     world.player.z = pos.current.z;
     world.player.heading = heading.current;
 
-    // 카메라: 평소에는 플레이어 뒤쪽 위, 레이스 중에는 달리는 동물 바로 뒤
+    // 카메라: 평소에는 플레이어 뒤쪽 위, 레이스 중에는 달리는 동물 바로 뒤,
+    // 동물과 교감 중에는 그 동물 쪽으로 바짝 당겨서 1:1로 마주하는 느낌을 준다
+    const focusPoint = focusStand ? { x: focusStand[0], z: focusStand[1] } : (focusCritter ?? null);
     if (racing) {
       const r = world.race;
       camTarget.set(r.x - r.dx * 9, 5.2 + r.y * 0.5, r.z - r.dz * 9);
       camera.position.lerp(camTarget, 1 - Math.exp(-7 * dt));
       camera.lookAt(r.x + r.dx * 6, 1.0, r.z + r.dz * 6);
+    } else if (focusPoint) {
+      const dx = focusPoint.x - pos.current.x;
+      const dz = focusPoint.z - pos.current.z;
+      const dlen = Math.max(0.001, Math.hypot(dx, dz));
+      const ux = dx / dlen;
+      const uz = dz / dlen;
+      camTarget.set(focusPoint.x + ux * 2.4, 2.0, focusPoint.z + uz * 2.4);
+      camera.position.lerp(camTarget, 1 - Math.exp(-7.5 * dt));
+      camera.lookAt(focusPoint.x, 1.3, focusPoint.z);
     } else {
       camTarget.set(pos.current.x, map.cam[0], pos.current.z + map.cam[1]);
       camera.position.lerp(camTarget, 1 - Math.exp(-5 * dt));
       camera.lookAt(pos.current.x, 1.2, pos.current.z - map.cam[2]);
     }
 
-    // 가장 가까운 만날 수 있는 대상
+    // 가장 가까운 만날 수 있는 대상 (장식용 동물은 돌아다니므로 매 프레임 따로 확인한다)
     let best: string | null = null;
     let bestDist = Infinity;
     if (!racing) {
@@ -237,16 +262,34 @@ function Scene({
           best = t.key;
         }
       }
+      critterPos.forEach((ref, i) => {
+        const d = Math.hypot(ref.current.x - pos.current.x, ref.current.z - pos.current.z);
+        if (d < CRITTER_NEAR && d < bestDist) {
+          bestDist = d;
+          best = `npc:${i}`;
+        }
+      });
       // 반경 경계에서 가까움/멀어짐이 깜빡이지 않도록, 이미 잡고 있는 대상은 조금 더 멀어질 때까지 유지한다
       const cur = nearRef.current;
       if (cur && cur !== best) {
-        const t = targets.find((k) => k.key === cur);
-        if (t) {
-          const d = Math.hypot(t.x - pos.current.x, t.z - pos.current.z);
-          if (d < t.r + 0.9 && (best === null || d <= bestDist + 0.8)) {
-            best = cur;
-            bestDist = d;
+        let d: number | null = null;
+        let r = PET_NEAR;
+        if (cur.startsWith('npc:')) {
+          const ref = critterPos[Number(cur.slice(4))];
+          if (ref) {
+            d = Math.hypot(ref.current.x - pos.current.x, ref.current.z - pos.current.z);
+            r = CRITTER_NEAR;
           }
+        } else {
+          const t = targets.find((k) => k.key === cur);
+          if (t) {
+            d = Math.hypot(t.x - pos.current.x, t.z - pos.current.z);
+            r = t.r;
+          }
+        }
+        if (d !== null && d < r + 0.9 && (best === null || d <= bestDist + 0.8)) {
+          best = cur;
+          bestDist = d;
         }
       }
     }
@@ -338,6 +381,8 @@ function Scene({
           playerPos={pos}
           wander={map.wander}
           colliders={colliders}
+          posRef={critterPos[i]}
+          active={npcFocusKey === `npc:${i}`}
         />
       ))}
 
@@ -368,7 +413,7 @@ function EmoteBubble({
   );
 }
 
-function targetLabel(key: string, pets: ParkPet[]) {
+function targetLabel(key: string, pets: ParkPet[], npcs: { kind: NpcKind }[], npcFocusKey: string | null) {
   if (key === 'guide') return '길잡이 토리와 이야기하기';
   if (key === 'gate') return '🏁 레이스 시작하기';
   if (key === 'fountain') return '🪙 동전 던지기';
@@ -376,6 +421,11 @@ function targetLabel(key: string, pets: ParkPet[]) {
   if (key === 'merchant') return '🐢 크레딧 교환하기';
   if (key.startsWith('bench:')) return '의자에 앉기';
   if (key.startsWith('tree:')) return '🍎 나무 흔들기';
+  if (key.startsWith('npc:')) {
+    const kind = npcs[Number(key.slice(4))]?.kind;
+    const emoji = kind ? NPC_STYLE[kind].emoji : '🐾';
+    return key === npcFocusKey ? `${emoji} 인사 마치기` : `${emoji} 가까이서 인사하기`;
+  }
   const pet = pets.find((p) => `pet:${p.id}` === key);
   return pet ? `${pet.name} 만나기` : '';
 }
@@ -394,6 +444,8 @@ export default function ParkGame({ pets }: { pets: ParkPet[] }) {
   const [fading, setFading] = useState(false);
   const [nearKey, setNearKey] = useState<string | null>(null);
   const [panel, setPanel] = useState<string | null>(null);
+  /** 장식용 동물과 교감 중인지("npc:i"). 다시 상호작용키를 누르면 풀린다 */
+  const [npcFocusKey, setNpcFocusKey] = useState<string | null>(null);
   const [cmd, setCmd] = useState<Cmd | null>(null);
   const [coin, setCoin] = useState<Cmd | null>(null);
   const [emote, setEmote] = useState<{ emoji: string; n: number } | null>(null);
@@ -459,9 +511,19 @@ export default function ParkGame({ pets }: { pets: ParkPet[] }) {
     [flushPats],
   );
 
-  /** 대상에 다가가 E를 눌렀을 때: 바로 동작하거나 패널을 연다 */
+  /** 교감 중인 장식 동물(있다면)과 패널을 모두 닫는다 */
+  const closeAll = useCallback(() => {
+    openPanel(null);
+    setNpcFocusKey(null);
+  }, [openPanel]);
+
+  /** 대상에 다가가 E를 눌렀을 때: 장식 동물은 교감 토글, 그 외엔 바로 동작하거나 패널을 연다 */
   const activate = useCallback(
     (key: string) => {
+      if (key.startsWith('npc:')) {
+        setNpcFocusKey((cur) => (cur === key ? null : key));
+        return;
+      }
       if (isInstant(key)) {
         cmdN.current += 1;
         setCmd({ key, n: cmdN.current });
@@ -482,6 +544,7 @@ export default function ParkGame({ pets }: { pets: ParkPet[] }) {
         setFrom(mapId);
         setMapId(to);
         setPanel(null);
+        setNpcFocusKey(null);
         setNearKey(null);
         setCmd(null);
         setCoin(null);
@@ -588,15 +651,15 @@ export default function ParkGame({ pets }: { pets: ParkPet[] }) {
 
   // 키보드 핸들러가 항상 최신 값을 읽도록 ref에 담아 둔다.
   // (값이 바뀔 때마다 리스너를 다시 달면 눌러 둔 방향키 입력이 끊겨 조작이 멈춘다)
-  const live = useRef({ nearKey, racing, activate, openPanel });
+  const live = useRef({ nearKey, racing, activate, closeAll });
   useEffect(() => {
-    live.current = { nearKey, racing, activate, openPanel };
-  }, [nearKey, racing, activate, openPanel]);
+    live.current = { nearKey, racing, activate, closeAll };
+  }, [nearKey, racing, activate, closeAll]);
 
   useEffect(() => {
     if (!started) return;
     const down = (e: KeyboardEvent) => {
-      const { nearKey: near, racing: isRacing, activate: act, openPanel: open } = live.current;
+      const { nearKey: near, racing: isRacing, activate: act, closeAll: close } = live.current;
       const k = e.key.toLowerCase();
       if (k === ' ') {
         e.preventDefault();
@@ -604,7 +667,7 @@ export default function ParkGame({ pets }: { pets: ParkPet[] }) {
       } else if (k === 'e') {
         if (near && !isRacing && !e.repeat) act(near);
       } else if (k === 'escape') {
-        open(null);
+        close();
       } else {
         controls.keys.add(k);
         // 레이스 중에는 키 입력이 차선 변경과 슬라이딩이 된다 (꾹 눌러도 한 번만)
@@ -697,6 +760,8 @@ export default function ParkGame({ pets }: { pets: ParkPet[] }) {
           outfit={wallet.equipped}
           emote={emote}
           nearKey={nearKey}
+          panel={panel}
+          npcFocusKey={npcFocusKey}
           cmd={cmd}
           coin={coin}
           onNear={setNearKey}
@@ -812,7 +877,7 @@ export default function ParkGame({ pets }: { pets: ParkPet[] }) {
               className="hover-lift absolute left-1/2 -translate-x-1/2 bottom-32 sm:bottom-10 z-10 px-5 py-3 rounded-2xl bg-[#FFD166] text-[#38281F] font-bold shadow-warm animate-pop-in"
             >
               <span className="hidden sm:inline">[E] </span>
-              {targetLabel(nearKey, pets)}
+              {targetLabel(nearKey, pets, map.npcs, npcFocusKey)}
             </button>
           )}
 

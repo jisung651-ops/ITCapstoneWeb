@@ -124,6 +124,8 @@ export function NpcAnimal({
   playerPos,
   wander,
   colliders,
+  active,
+  posRef,
 }: {
   kind: NpcKind;
   start: [number, number];
@@ -131,6 +133,10 @@ export function NpcAnimal({
   playerPos: { current: { x: number; z: number } };
   wander: WanderArea;
   colliders?: Collider[];
+  /** 상호작용키로 "교감 중"인지. true면 제자리에 멈춰 플레이어를 바라본다 */
+  active?: boolean;
+  /** Scene이 근접 판정·카메라 포커스에 쓰도록 매 프레임 현재 좌표를 기록해 둔다 */
+  posRef?: { current: { x: number; z: number } };
 }) {
   const group = useRef<Group>(null);
   const inner = useRef<Group>(null);
@@ -149,57 +155,20 @@ export function NpcAnimal({
   const [bubble, setBubble] = useState<string | null>(null);
   const [heart, setHeart] = useState(0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const wasActive = useRef(false);
 
   useEffect(() => {
     const list = timers.current;
     return () => list.forEach(clearTimeout);
   }, []);
 
-  useFrame((_, dt) => {
-    const s = state.current;
-    const g = group.current;
-    if (!g) return;
-    const dx = s.tx - s.x;
-    const dz = s.tz - s.z;
-    const dist = Math.hypot(dx, dz);
-    if (dist < 0.3) {
-      s.wait -= dt;
-      if (s.wait <= 0) {
-        const a = s.rnd() * Math.PI * 2;
-        const r = wander.rMin + s.rnd() * (wander.rMax - wander.rMin);
-        s.tx = wander.cx + Math.cos(a) * r;
-        s.tz = wander.cz + Math.sin(a) * r;
-        s.wait = 1 + s.rnd() * 3;
-      }
-    } else {
-      const speed = 1.6;
-      s.x += (dx / dist) * speed * dt;
-      s.z += (dz / dist) * speed * dt;
-      const want = Math.atan2(dx, dz);
-      let diff = want - s.rot;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      s.rot += diff * Math.min(1, dt * 8);
+  // 교감이 막 시작된 순간(false → true) 한 번 반응한다
+  useEffect(() => {
+    if (!active || wasActive.current) {
+      wasActive.current = !!active;
+      return;
     }
-    // 의자·나무 같은 고정 물체는 NPC도 통과하지 못한다
-    if (colliders) resolveCollisions(s, colliders, 0.5);
-    // 눌렀을 때 폴짝 뛴다
-    s.hop -= 16 * dt;
-    s.hopY = Math.max(0, s.hopY + s.hop * dt);
-    if (s.hopY === 0 && s.hop < 0) s.hop = 0;
-
-    g.position.set(s.x, 0, s.z);
-    g.rotation.y = s.rot;
-    if (inner.current) {
-      const walking = dist >= 0.3;
-      inner.current.position.y = s.hopY + (walking ? Math.abs(Math.sin(performance.now() / 120)) * 0.08 : 0);
-    }
-    // 플레이어가 가까이 오면 그쪽을 쳐다본다
-    const pd = Math.hypot(playerPos.current.x - s.x, playerPos.current.z - s.z);
-    if (pd < 2.2 && dist < 0.3) s.rot = Math.atan2(playerPos.current.x - s.x, playerPos.current.z - s.z);
-  });
-
-  const react = () => {
+    wasActive.current = true;
     const s = state.current;
     const lines = NPC_LINES[kind];
     s.line = (s.line + 1) % lines.length;
@@ -208,18 +177,70 @@ export function NpcAnimal({
     setHeart((n) => n + 1);
     timers.current.forEach(clearTimeout);
     timers.current = [setTimeout(() => setBubble(null), 2000), setTimeout(() => setHeart(0), 1400)];
-  };
+  }, [active, kind]);
+
+  useFrame((_, dt) => {
+    const s = state.current;
+    const g = group.current;
+    if (!g) return;
+    const dx = s.tx - s.x;
+    const dz = s.tz - s.z;
+    const dist = Math.hypot(dx, dz);
+    // 교감 중일 때는 제자리에 멈춰 플레이어를 바라본다
+    if (!active) {
+      if (dist < 0.3) {
+        s.wait -= dt;
+        if (s.wait <= 0) {
+          const a = s.rnd() * Math.PI * 2;
+          const r = wander.rMin + s.rnd() * (wander.rMax - wander.rMin);
+          s.tx = wander.cx + Math.cos(a) * r;
+          s.tz = wander.cz + Math.sin(a) * r;
+          s.wait = 1 + s.rnd() * 3;
+        }
+      } else {
+        const speed = 1.6;
+        s.x += (dx / dist) * speed * dt;
+        s.z += (dz / dist) * speed * dt;
+        const want = Math.atan2(dx, dz);
+        let diff = want - s.rot;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        s.rot += diff * Math.min(1, dt * 8);
+      }
+      // 의자·나무 같은 고정 물체는 NPC도 통과하지 못한다
+      if (colliders) resolveCollisions(s, colliders, 0.5);
+    }
+    // 눌렀을 때 폴짝 뛴다
+    s.hop -= 16 * dt;
+    s.hopY = Math.max(0, s.hopY + s.hop * dt);
+    if (s.hopY === 0 && s.hop < 0) s.hop = 0;
+
+    g.position.set(s.x, 0, s.z);
+    g.rotation.y = s.rot;
+    if (inner.current) {
+      const walking = !active && dist >= 0.3;
+      inner.current.position.y = s.hopY + (walking ? Math.abs(Math.sin(performance.now() / 120)) * 0.08 : 0);
+    }
+    if (active) {
+      // 교감 중에는 계속 플레이어 쪽을 바라본다
+      const want = Math.atan2(playerPos.current.x - s.x, playerPos.current.z - s.z);
+      let diff = want - s.rot;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      s.rot += diff * Math.min(1, dt * 6);
+    } else {
+      // 평소에는 플레이어가 가까이 멈춰 서 있을 때만 그쪽을 쳐다본다
+      const pd = Math.hypot(playerPos.current.x - s.x, playerPos.current.z - s.z);
+      if (pd < 2.2 && dist < 0.3) s.rot = Math.atan2(playerPos.current.x - s.x, playerPos.current.z - s.z);
+    }
+    if (posRef) {
+      posRef.current.x = s.x;
+      posRef.current.z = s.z;
+    }
+  });
 
   return (
-    <group
-      ref={group}
-      onClick={(e) => {
-        e.stopPropagation();
-        react();
-      }}
-      onPointerOver={() => (document.body.style.cursor = 'pointer')}
-      onPointerOut={() => (document.body.style.cursor = '')}
-    >
+    <group ref={group}>
       <group ref={inner}>
         <AnimalBody kind={kind} />
       </group>

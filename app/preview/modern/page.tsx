@@ -13,7 +13,7 @@ const CATEGORIES = [
   { href: '/cats', emoji: '🐱', title: '고양이', count: GUIDES.filter((g) => g.species === 'cat' || g.species === 'both').length, tint: 'bg-[#EEF4FF]' },
 ];
 
-const CATEGORY_LABELS = ['건강', '영양', '품종', '미용', '용품', '훈련', '기초 케어'];
+const CATEGORY_LABELS = ['건강', '영양', '미용', '용품', '훈련'];
 
 export default function ModernPreviewPage() {
   const featured = GUIDES.slice(0, 6);
