@@ -27,6 +27,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko">
       <head>
+        {/* Google 태그 관리자 (GTM-NWHNJSBX). <head> 바로 다음에 와야 해서 가장 먼저 둔다. */}
+        <script
+          async
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-NWHNJSBX"
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`,
+          }}
+        />
         {/* 구글 애드센스 사이트 소유권 확인용 스니펫. 확인 크롤러가 <head>에서 찾으므로 여기에 둔다. */}
         <script
           async
@@ -45,6 +57,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#42332B] antialiased selection:bg-[#FCE7D2] selection:text-[#8C532E]">
+        {/* GTM 표준 설치: JS 꺼진 브라우저용 noscript. <body> 바로 다음에 와야 한다. */}
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-NWHNJSBX"
+            height="0"
+            width="0"
+            style={{ display: 'none', visibility: 'hidden' }}
+          />
+        </noscript>
         <JsonLd
           data={{
             "@context": "https://schema.org",
