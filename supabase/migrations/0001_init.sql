@@ -351,6 +351,12 @@ grant execute on function public.photo_ranking(timestamptz, integer) to anon, au
 -- ─────────────────────────────────────────────
 -- RLS
 -- ─────────────────────────────────────────────
+-- RLS 정책은 이 기본 테이블 권한 위에서만 평가된다. Supabase가 프로젝트 생성 시
+-- 자동으로 깔아주는 경우도 있지만 그걸 전제하지 않도록 여기서 명시적으로 부여한다
+-- (아래 RLS 정책과 컬럼 단위 grant/revoke가 실제 접근 범위를 좁힌다).
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to anon, authenticated;
+
 alter table public.profiles enable row level security;
 alter table public.pets enable row level security;
 alter table public.pet_daily_stats enable row level security;

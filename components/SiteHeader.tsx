@@ -10,6 +10,7 @@ const NAV = [
   { href: '/dogs', label: '🐶 강아지' },
   { href: '/cats', label: '🐱 고양이' },
   { href: '/community', label: '커뮤니티' },
+  { href: '/park', label: '🎡 펫파크' },
 ];
 
 export async function SiteHeader() {
