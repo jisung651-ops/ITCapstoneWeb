@@ -1,8 +1,13 @@
 # 진행 상황
 
-마지막 업데이트: 2026-11-12
+마지막 업데이트: 2026-11-23
 
-## 최근 변경 (2026-11-12)
+## 최근 변경 (2026-11-23)
+
+- **로그인을 익명 로그인 하나로 단순화:** 제출 기한이 빠듯해 카카오/구글 소셜 로그인 설정(OAuth 앱 생성, 키 발급)을 생략하고, Supabase 익명 로그인(`signInAnonymously`)만으로 "바로 시작하기"가 되도록 바꿨습니다. `components/LoginButtons.tsx`가 익명 로그인 버튼 하나만 노출하고, `app/login/page.tsx`와 `app/privacy/page.tsx`의 문구도 거기에 맞춰 수정했습니다. DB 스키마는 전부 `auth.uid()` 기준이라 익명 사용자도 동일하게 동작하고(닉네임 기본값 "랜선 집사"), `app/auth/callback/route.ts`는 나중에 소셜 로그인을 다시 붙일 때 그대로 재사용 가능하니 지우지 않았습니다.
+  - **⚠️ 이 기능이 동작하려면 Supabase 대시보드에서 Authentication → Sign In / Providers → Anonymous 토글을 켜야 합니다.** 지금 복구한 프로젝트(`lydfglotidoowaoflaje.supabase.co`)가 깃허브 계정 소유가 아니라서, 가입 때 썼던 다른 로그인 방식(이메일/비밀번호 또는 Google)으로 대시보드에 들어가야 이 설정을 켤 수 있습니다. 켜지 않으면 "바로 시작하기" 버튼이 에러를 띄웁니다.
+
+## 과거 변경 (2026-11-12)
 
 - **강아지·고양이에 집중:** "나만의 반려동물"(`/others`, 앵무새·토끼) 탭과 관련 가이드 글 2편을 삭제했습니다. 네비게이션·푸터·사이트맵·홈 카드에서도 전부 제거했습니다.
 - **품종 백과사전 신규 추가:** `lib/breeds.ts`에 강아지 10종·고양이 8종(총 18종)을 크기·수명·털빠짐·성격·주의 질병·관리 포인트 등 구조화된 필드로 담고, `/dogs/breeds`·`/cats/breeds`(목록) + `/dogs/breeds/[slug]`·`/cats/breeds/[slug]`(상세, 공유 카드 포함)로 노출합니다. 기존에 문장으로만 있던 품종 소개 글 2편(`popular-dog-breeds`, `popular-cat-breeds`)은 이걸로 대체했습니다.
@@ -82,12 +87,9 @@
 
 ### 바로 해야 할 일 (서비스 오픈에 필요)
 
-1. Supabase 프로젝트를 만들고 `supabase/migrations/0001_init.sql`, `supabase/seed.sql`을 SQL Editor에서 실행
-2. Supabase Auth 설정
-   - Site URL과 Redirect URL(`/auth/callback`) 등록
-   - 카카오·구글 OAuth 앱 생성 후 키 입력
-   - 절차는 README.md 참고
-3. `.env.local`과 배포 환경(Vercel)에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`를 넣고 **다시 빌드**. 환경변수 없이 배포하면 화면에 "서비스 준비 중"만 나옵니다.
+1. Supabase 프로젝트를 만들고 `supabase/migrations/0001_init.sql`, `supabase/seed.sql`을 SQL Editor에서 실행 (✅ 완료: Vercel 환경변수에서 복구한 기존 프로젝트 그대로 사용 중)
+2. **Supabase Auth 설정: Authentication → Sign In / Providers → Anonymous 토글 켜기** (이거 하나만 하면 됩니다 — 위 "최근 변경" 참고. 카카오/구글은 지금 생략)
+3. `.env.local`과 배포 환경(Vercel)에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`를 넣고 **다시 빌드**. 환경변수 없이 배포하면 화면에 "서비스 준비 중"만 나옵니다. (✅ 로컬 `.env.local`은 복구 완료, Vercel에는 이미 등록돼 있음)
 4. 실제 DB에서 전체 흐름 테스트
    - 로그인 → 반려동물 등록 → 사진 업로드 → 챌린지 참여
    - 간식 주기와 알림, 방명록, 좋아요

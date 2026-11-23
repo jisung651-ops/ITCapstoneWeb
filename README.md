@@ -26,12 +26,8 @@
 1. [supabase.com](https://supabase.com)에서 프로젝트를 만듭니다.
 2. **SQL Editor**에서 `supabase/migrations/0001_init.sql`을 실행한 뒤, 데모 데이터(보리·먼지)가 필요하면 `supabase/seed.sql`도 실행합니다.
 3. **Project Settings → API**의 URL과 publishable 키를 `.env.local`에 넣습니다 (`.env.example` 참고). 배포 환경(Vercel 등)에도 같은 값을 넣고 **다시 빌드**해야 합니다. `NEXT_PUBLIC_` 값은 빌드할 때 코드에 들어가기 때문입니다.
-4. **Authentication → URL Configuration**
-   - Site URL: 배포 주소 (예: `https://your-domain.com`)
-   - Redirect URLs: `https://your-domain.com/auth/callback`, `http://localhost:3000/auth/callback`
-5. **Authentication → Providers**
-   - **Kakao**: [Kakao Developers](https://developers.kakao.com)에서 앱을 만들고 카카오 로그인을 활성화합니다. Redirect URI에 `https://<프로젝트>.supabase.co/auth/v1/callback`을 등록하고, REST API 키와 Client Secret을 Supabase에 입력합니다. 비즈 앱이 아니면 이메일 동의항목을 받을 수 없으니, Supabase 카카오 설정에 이메일 없이 가입을 허용하는 옵션이 있는지 확인하세요.
-   - **Google**: Google Cloud Console에서 OAuth 클라이언트(웹)를 만들고, 승인된 리디렉션 URI에 같은 Supabase 콜백 주소를 넣은 뒤 Client ID/Secret을 입력합니다.
+4. **Authentication → Sign In / Providers → Anonymous**: 토글을 켭니다. 지금 로그인 버튼은 카카오/구글 대신 이 익명 로그인 하나만 사용합니다 (가입 절차 없이 "바로 시작하기" 한 번이면 끝).
+   - 나중에 소셜 로그인을 다시 붙이고 싶다면 **Authentication → URL Configuration**에 Redirect URL(`/auth/callback`)을 등록하고 **Authentication → Providers**에서 Kakao/Google을 설정한 뒤, `components/LoginButtons.tsx`에 `signInWithOAuth` 버튼을 다시 추가하면 됩니다 (`app/auth/callback/route.ts`는 그대로 써도 됩니다).
 
 ```bash
 npm install
