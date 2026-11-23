@@ -241,6 +241,67 @@ export async function deletePet(petId: string): Promise<ActionResult> {
 }
 
 // ─────────────────────────────────────────────
+// 추모 스토리
+// ─────────────────────────────────────────────
+export interface MemorialInput {
+  name: string;
+  species: string;
+  avatarUrl: string;
+  quote: string;
+  bio: string;
+  bornOn: string;
+  passedOn: string;
+  recipientEmail: string;
+  frequency: 'monthly' | 'quarterly';
+}
+
+const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+export async function createMemorial(input: MemorialInput): Promise<ActionResult> {
+  const viewer = await requireViewer();
+
+  const name = clean(input.name, 20);
+  if (!name) return fail('이름을 입력해 주세요.');
+
+  const recipientEmail = clean(input.recipientEmail, 200).toLowerCase();
+  if (!EMAIL_PATTERN.test(recipientEmail)) return fail('이메일 주소를 확인해 주세요.');
+
+  const frequency = input.frequency === 'quarterly' ? 'quarterly' : 'monthly';
+  const bornOn = /^\d{4}-\d{2}-\d{2}$/.test(input.bornOn) ? input.bornOn : null;
+  const passedOn = /^\d{4}-\d{2}-\d{2}$/.test(input.passedOn) ? input.passedOn : null;
+
+  const isAllowedImage = (url: string) => url === '' || url.startsWith(mediaUrlPrefix(viewer.id)) || url.startsWith('/images/');
+  const avatarUrl = clean(input.avatarUrl, 500);
+  if (!isAllowedImage(avatarUrl)) return fail('사진은 직접 업로드해 주세요.');
+
+  const supabase = await createClient();
+  const { error } = await supabase.from('memorials').insert({
+    owner_id: viewer.id,
+    name,
+    species: clean(input.species, 20),
+    avatar_url: avatarUrl,
+    quote: clean(input.quote, 80),
+    bio: clean(input.bio, 1000),
+    born_on: bornOn,
+    passed_on: passedOn,
+    recipient_email: recipientEmail,
+    frequency,
+  });
+  if (error) return fail('등록하지 못했어요. 입력값을 확인해 주세요.');
+  revalidatePath('/memorial');
+  redirect('/memorial');
+}
+
+export async function deleteMemorial(memorialId: string): Promise<ActionResult> {
+  const viewer = await requireViewer();
+  const supabase = await createClient();
+  const { error } = await supabase.from('memorials').delete().eq('id', memorialId).eq('owner_id', viewer.id);
+  if (error) return fail('삭제하지 못했어요.');
+  revalidatePath('/memorial');
+  return { ok: true, data: undefined };
+}
+
+// ─────────────────────────────────────────────
 // 사진
 // ─────────────────────────────────────────────
 export async function addPhoto(input: {

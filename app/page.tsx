@@ -33,23 +33,6 @@ const COLUMNS: Tile[][] = [
   ],
 ];
 
-const CATEGORIES = [
-  {
-    href: '/dogs',
-    emoji: '🐶',
-    title: '강아지',
-    description: '예방접종, 하루 칼로리, 위험한 음식, 품종 백과사전까지',
-    tint: 'bg-[#FFF1EA]',
-  },
-  {
-    href: '/cats',
-    emoji: '🐱',
-    title: '고양이',
-    description: '실내 고양이 접종부터 위험한 식물·음식, 묘종 백과사전까지',
-    tint: 'bg-[#EEF4FF]',
-  },
-];
-
 const MORE = [
   { href: '/community', emoji: '🏡', title: '커뮤니티', description: '우리 아이 프로필과 사진 자랑' },
   { href: '/ranking', emoji: '🏆', title: '주간 랭킹', description: '이번 주 인기 반려동물' },
@@ -126,24 +109,28 @@ export default async function Home() {
 
       {/* 이어지는 구역 — 첫 화면에 맞춰 넓게 쓴다 */}
       <div className="max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-12 pt-16 pb-12 sm:pt-24 sm:pb-16 space-y-20 sm:space-y-28">
-        <section aria-labelledby="categories-heading">
-          <h2 id="categories-heading" className="reveal font-hand text-3xl sm:text-5xl font-bold leading-snug text-[#38281F] mb-3">
-            어떤 아이와 함께하고 있나요?
+        <section aria-labelledby="memorial-heading">
+          <h2 id="memorial-heading" className="reveal font-hand text-3xl sm:text-5xl font-bold leading-snug text-[#38281F] mb-3">
+            🕊️ 추모 스토리
           </h2>
-          <p className="reveal text-[#6D5344] mb-8 sm:mb-10">분류를 고르면 필요한 정보만 모아서 보여드려요.</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-            {CATEGORIES.map((c) => (
-              <Link
-                key={c.href}
-                href={c.href}
-                className={`reveal hover-lift ${c.tint} rounded-[2rem] p-8 sm:p-10 border border-white flex flex-col min-h-64 sm:min-h-80`}
-              >
-                <span className="emoji-react inline-block self-start text-6xl sm:text-7xl mb-auto">{c.emoji}</span>
-                <span className="block font-hand text-3xl sm:text-4xl font-bold text-[#38281F] mt-10">{c.title}</span>
-                <span className="block text-sm text-[#6D5344] mt-2 leading-relaxed">{c.description}</span>
-              </Link>
-            ))}
-          </div>
+          <p className="reveal text-[#6D5344] mb-8 sm:mb-10">
+            떠나보낸 반려동물의 사진과 이야기를 등록하면, 정해진 주기마다 이메일로 추억을 보내드려요.
+          </p>
+          <Link
+            href="/memorial"
+            className="reveal hover-lift flex flex-col sm:flex-row items-center gap-6 rounded-[2rem] bg-[#F3ECE6] border border-white p-8 sm:p-10"
+          >
+            <span className="animate-float text-6xl sm:text-7xl shrink-0">🕊️</span>
+            <div className="flex-1 min-w-0 text-center sm:text-left">
+              <p className="font-hand text-2xl sm:text-3xl font-bold text-[#38281F]">그때 우리 아이는, 이렇게 지냈어요</p>
+              <p className="text-sm text-[#6D5344] mt-2 leading-relaxed">
+                사진 한 장과 짧은 소개만 남겨도 충분해요. 매달 혹은 3개월마다 이메일로 추억 이야기를 보내드립니다.
+              </p>
+            </div>
+            <span className="shrink-0 px-6 py-3 rounded-2xl bg-[#E87A5D] text-white font-bold whitespace-nowrap">
+              자세히 보기 →
+            </span>
+          </Link>
         </section>
 
         <section aria-labelledby="highlights-heading">

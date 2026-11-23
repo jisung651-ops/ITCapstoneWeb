@@ -5,6 +5,7 @@ import { isSupabaseConfigured } from './supabase/env';
 import { kstMidnightIso, todayKst, weekStartKst } from './week';
 import type {
   GuestbookEntry,
+  Memorial,
   Notification,
   Pet,
   PetSpecies,
@@ -198,6 +199,16 @@ export async function getMyItems(userId: string) {
   const supabase = await createClient();
   const { data } = await supabase.from('user_items').select('item_id').eq('user_id', userId);
   return (data ?? []).map((r: { item_id: string }) => r.item_id);
+}
+
+export async function getMyMemorials(userId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('memorials')
+    .select('*')
+    .eq('owner_id', userId)
+    .order('created_at', { ascending: false });
+  return (data ?? []) as Memorial[];
 }
 
 export async function getNotifications(userId: string) {

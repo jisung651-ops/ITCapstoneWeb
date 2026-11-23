@@ -38,7 +38,7 @@ function randomSlug() {
   return `pet-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function ImagePicker({
+export function ImagePicker({
   label,
   value,
   onChange,
