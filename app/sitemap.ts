@@ -8,6 +8,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pets = await getAllPetSlugs();
   return [
     { url: absoluteUrl('/'), changeFrequency: 'hourly', priority: 1 },
+    { url: absoluteUrl('/care'), changeFrequency: 'weekly', priority: 0.9 },
     { url: absoluteUrl('/dogs'), changeFrequency: 'weekly', priority: 0.9 },
     { url: absoluteUrl('/cats'), changeFrequency: 'weekly', priority: 0.9 },
     { url: absoluteUrl('/dogs/breeds'), changeFrequency: 'weekly', priority: 0.8 },

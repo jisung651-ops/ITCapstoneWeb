@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Save, Trash2 } from 'lucide-react';
+import { ChevronDown, Save, Trash2 } from 'lucide-react';
 import type { Pet, PetSpecies } from '@/lib/types';
 import { FRAMES } from '@/lib/frames';
 import { createPet, deletePet, updatePet, type PetInput } from '@/lib/actions';
@@ -170,106 +170,115 @@ export function PetForm({ pet, ownedFrames }: PetFormProps) {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-4">
-        <ImagePicker label="대표 사진" value={avatarUrl} onChange={setAvatarUrl} aspect="aspect-square" />
-        <ImagePicker label="커버 사진" value={bannerUrl} onChange={setBannerUrl} aspect="aspect-[16/7]" />
-      </div>
+      <ImagePicker label="대표 사진" value={avatarUrl} onChange={setAvatarUrl} aspect="aspect-square max-w-48" />
 
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="이름 *">
-          <input type="text" required maxLength={20} value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
-        </Field>
-        <Field label="품종">
-          <input
-            type="text"
-            maxLength={40}
-            placeholder={species === 'dog' ? '예: 말티즈' : '예: 코리안 숏헤어'}
-            value={breed}
-            onChange={(e) => setBreed(e.target.value)}
-            className={inputClass}
-          />
-        </Field>
-      </div>
-
-      <Field label="페이지 주소 *" hint="영문 소문자, 숫자, 하이픈(-)만 쓸 수 있어요. 친구에게 공유할 주소가 됩니다.">
-        <div className="flex items-center rounded-xl border border-[#D5C2B1] bg-white focus-within:ring-2 focus-within:ring-[#E87A5D] overflow-hidden">
-          <span className="pl-3 text-sm text-[#A69385] whitespace-nowrap">/pet/</span>
-          <input
-            type="text"
-            required
-            pattern="[a-z0-9][a-z0-9\-]{1,29}"
-            maxLength={30}
-            value={slug}
-            onChange={(e) => setSlug(e.target.value.toLowerCase())}
-            className="flex-1 min-w-0 px-1 py-2 text-sm focus:outline-none"
-          />
-        </div>
+      <Field label="이름 *">
+        <input type="text" required maxLength={20} value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
       </Field>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Field label="성별">
-          <select value={gender} onChange={(e) => setGender(e.target.value as '남아' | '여아')} className={inputClass}>
-            <option value="남아">남아</option>
-            <option value="여아">여아</option>
-          </select>
-        </Field>
-        <Field label="생일">
-          <input type="date" value={birthdate} onChange={(e) => setBirthdate(e.target.value)} className={inputClass} />
-        </Field>
-        <Field label="몸무게">
-          <input type="text" maxLength={10} placeholder="예: 4.3kg" value={weight} onChange={(e) => setWeight(e.target.value)} className={inputClass} />
-        </Field>
-        <Field label="MBTI/성격">
-          <input type="text" maxLength={20} placeholder="예: ENFP" value={mbti} onChange={(e) => setMbti(e.target.value)} className={inputClass} />
-        </Field>
-      </div>
-
-      <Field label="대표 한 줄 어록">
+      <Field label="대표 한 줄 어록" hint="비워둬도 괜찮아요">
         <input type="text" maxLength={80} value={quote} onChange={(e) => setQuote(e.target.value)} className={inputClass} />
       </Field>
-      <Field label="소개글">
+      <Field label="소개글" hint="비워둬도 괜찮아요">
         <textarea rows={4} maxLength={500} value={bio} onChange={(e) => setBio(e.target.value)} className={`${inputClass} resize-none`} />
       </Field>
-      <Field label="반려인의 한마디">
-        <input type="text" maxLength={150} value={guardianNote} onChange={(e) => setGuardianNote(e.target.value)} className={inputClass} />
-      </Field>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Field label="태그" hint="줄바꿈이나 쉼표로 구분 (최대 6개)">
-          <textarea rows={3} value={tags} onChange={(e) => setTags(e.target.value)} placeholder={'#미소천사\n#산책중독'} className={`${inputClass} resize-none`} />
-        </Field>
-        <Field label="좋아하는 것" hint="최대 6개">
-          <textarea rows={3} value={likes} onChange={(e) => setLikes(e.target.value)} className={`${inputClass} resize-none`} />
-        </Field>
-        <Field label="싫어하는 것" hint="최대 6개">
-          <textarea rows={3} value={dislikes} onChange={(e) => setDislikes(e.target.value)} className={`${inputClass} resize-none`} />
-        </Field>
-      </div>
+      <details className="group rounded-2xl border border-[#EBDCCF] bg-white/60 open:bg-white">
+        <summary className="list-none cursor-pointer select-none flex items-center justify-between px-4 py-3 text-xs font-bold text-[#6D5344]">
+          <span>더 꾸미기 (전부 선택사항, 안 채워도 등록돼요)</span>
+          <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />
+        </summary>
 
-      <Field label="위시리스트 (좋아하는 간식·용품)" hint="상품 이름을 적으면 방문자에게 쇼핑 링크로 보여져요. 예: 강아지 고구마 말랭이">
-        <textarea rows={3} value={wishlist} onChange={(e) => setWishlist(e.target.value)} className={`${inputClass} resize-none`} />
-      </Field>
+        <div className="px-4 pb-5 pt-1 space-y-4 border-t border-[#EBDCCF]">
+          <ImagePicker label="커버 사진" value={bannerUrl} onChange={setBannerUrl} aspect="aspect-[16/7]" />
 
-      <div>
-        <span className="block text-xs font-bold text-[#6D5344] mb-1">프로필 프레임</span>
-        {availableFrames.length === 0 ? (
-          <p className="text-xs text-[#A69385]">내 정보 페이지에서 광고를 보고 프레임을 받을 수 있어요.</p>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {[{ id: 'none', name: '없음', emoji: '⬜' }, ...availableFrames].map((f) => (
-              <label
-                key={f.id}
-                className={`px-3 py-1.5 rounded-xl border-2 text-xs font-bold cursor-pointer ${
-                  frame === f.id ? 'border-[#E87A5D] bg-[#FDF1EB] text-[#C4552E]' : 'border-[#EBDCCF] text-[#7D6B5E]'
-                }`}
-              >
-                <input type="radio" name="frame" value={f.id} checked={frame === f.id} onChange={() => setFrame(f.id)} className="sr-only" />
-                {f.emoji} {f.name}
-              </label>
-            ))}
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="품종">
+              <input
+                type="text"
+                maxLength={40}
+                placeholder={species === 'dog' ? '예: 말티즈' : '예: 코리안 숏헤어'}
+                value={breed}
+                onChange={(e) => setBreed(e.target.value)}
+                className={inputClass}
+              />
+            </Field>
+            <Field label="페이지 주소" hint="영문 소문자·숫자·하이픈(-)만. 비워두면 자동 생성돼요.">
+              <div className="flex items-center rounded-xl border border-[#D5C2B1] bg-white focus-within:ring-2 focus-within:ring-[#E87A5D] overflow-hidden">
+                <span className="pl-3 text-sm text-[#A69385] whitespace-nowrap">/pet/</span>
+                <input
+                  type="text"
+                  required
+                  pattern="[a-z0-9][a-z0-9\-]{1,29}"
+                  maxLength={30}
+                  value={slug}
+                  onChange={(e) => setSlug(e.target.value.toLowerCase())}
+                  className="flex-1 min-w-0 px-1 py-2 text-sm focus:outline-none"
+                />
+              </div>
+            </Field>
           </div>
-        )}
-      </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <Field label="성별">
+              <select value={gender} onChange={(e) => setGender(e.target.value as '남아' | '여아')} className={inputClass}>
+                <option value="남아">남아</option>
+                <option value="여아">여아</option>
+              </select>
+            </Field>
+            <Field label="생일">
+              <input type="date" value={birthdate} onChange={(e) => setBirthdate(e.target.value)} className={inputClass} />
+            </Field>
+            <Field label="몸무게">
+              <input type="text" maxLength={10} placeholder="예: 4.3kg" value={weight} onChange={(e) => setWeight(e.target.value)} className={inputClass} />
+            </Field>
+            <Field label="MBTI/성격">
+              <input type="text" maxLength={20} placeholder="예: ENFP" value={mbti} onChange={(e) => setMbti(e.target.value)} className={inputClass} />
+            </Field>
+          </div>
+
+          <Field label="반려인의 한마디">
+            <input type="text" maxLength={150} value={guardianNote} onChange={(e) => setGuardianNote(e.target.value)} className={inputClass} />
+          </Field>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Field label="태그" hint="줄바꿈이나 쉼표로 구분 (최대 6개)">
+              <textarea rows={3} value={tags} onChange={(e) => setTags(e.target.value)} placeholder={'#미소천사\n#산책중독'} className={`${inputClass} resize-none`} />
+            </Field>
+            <Field label="좋아하는 것" hint="최대 6개">
+              <textarea rows={3} value={likes} onChange={(e) => setLikes(e.target.value)} className={`${inputClass} resize-none`} />
+            </Field>
+            <Field label="싫어하는 것" hint="최대 6개">
+              <textarea rows={3} value={dislikes} onChange={(e) => setDislikes(e.target.value)} className={`${inputClass} resize-none`} />
+            </Field>
+          </div>
+
+          <Field label="위시리스트 (좋아하는 간식·용품)" hint="상품 이름을 적으면 방문자에게 쇼핑 링크로 보여져요. 예: 강아지 고구마 말랭이">
+            <textarea rows={3} value={wishlist} onChange={(e) => setWishlist(e.target.value)} className={`${inputClass} resize-none`} />
+          </Field>
+
+          <div>
+            <span className="block text-xs font-bold text-[#6D5344] mb-1">프로필 프레임</span>
+            {availableFrames.length === 0 ? (
+              <p className="text-xs text-[#A69385]">내 정보 페이지에서 광고를 보고 프레임을 받을 수 있어요.</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {[{ id: 'none', name: '없음', emoji: '⬜' }, ...availableFrames].map((f) => (
+                  <label
+                    key={f.id}
+                    className={`px-3 py-1.5 rounded-xl border-2 text-xs font-bold cursor-pointer ${
+                      frame === f.id ? 'border-[#E87A5D] bg-[#FDF1EB] text-[#C4552E]' : 'border-[#EBDCCF] text-[#7D6B5E]'
+                    }`}
+                  >
+                    <input type="radio" name="frame" value={f.id} checked={frame === f.id} onChange={() => setFrame(f.id)} className="sr-only" />
+                    {f.emoji} {f.name}
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </details>
 
       {error && <p role="alert" className="text-sm font-bold text-rose-600">{error}</p>}
 

@@ -7,8 +7,7 @@ import { SoundToggle } from './SoundToggle';
 
 const NAV = [
   { href: '/', label: '홈' },
-  { href: '/dogs', label: '🐶 강아지' },
-  { href: '/cats', label: '🐱 고양이' },
+  { href: '/care', label: '🐾 케어팁' },
   { href: '/community', label: '커뮤니티' },
   { href: '/park', label: '🎡 펫파크' },
 ];
