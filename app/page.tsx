@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { getViewer } from '@/lib/data';
 import { currentChallenge } from '@/lib/challenges';
 import { GUIDES } from '@/lib/guides';
+import { CELEB_PETS } from '@/lib/celebs';
+import { CelebCard } from '@/components/CelebCard';
 
 // 첫 화면 배경 사진. 열마다 사진 높이 비율(grow)을 달리해 들쭉날쭉한 콜라주처럼 보이게 한다.
 // 새 사진을 쓰려면 public/images에 넣고 여기에 한 줄만 추가하면 된다.
@@ -109,28 +111,25 @@ export default async function Home() {
 
       {/* 이어지는 구역 — 첫 화면에 맞춰 넓게 쓴다 */}
       <div className="max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-12 pt-16 pb-12 sm:pt-24 sm:pb-16 space-y-20 sm:space-y-28">
-        <section aria-labelledby="memorial-heading">
-          <h2 id="memorial-heading" className="reveal font-hand text-3xl sm:text-5xl font-bold leading-snug text-[#38281F] mb-3">
-            🕊️ 추모 스토리
-          </h2>
+        <section aria-labelledby="celeb-heading">
+          <div className="flex items-end justify-between gap-4 mb-3">
+            <h2 id="celeb-heading" className="reveal font-hand text-3xl sm:text-5xl font-bold leading-snug text-[#38281F]">
+              🌟 셀럽펫
+            </h2>
+            <Link href="/celeb" className="shrink-0 text-sm font-bold text-[#C4552E] hover:underline">
+              전체 보기 →
+            </Link>
+          </div>
           <p className="reveal text-[#6D5344] mb-8 sm:mb-10">
-            떠나보낸 반려동물의 사진과 이야기를 등록하면, 정해진 주기마다 이메일로 추억을 보내드려요.
+            스타들은 어떤 아이와 함께 살까요? 우리 아이와 같은 품종의 셀럽 친구를 찾아보세요.
           </p>
-          <Link
-            href="/memorial"
-            className="reveal hover-lift flex flex-col sm:flex-row items-center gap-6 rounded-[2rem] bg-[#F3ECE6] border border-white p-8 sm:p-10"
-          >
-            <span className="animate-float text-6xl sm:text-7xl shrink-0">🕊️</span>
-            <div className="flex-1 min-w-0 text-center sm:text-left">
-              <p className="font-hand text-2xl sm:text-3xl font-bold text-[#38281F]">그때 우리 아이는, 이렇게 지냈어요</p>
-              <p className="text-sm text-[#6D5344] mt-2 leading-relaxed">
-                사진 한 장과 짧은 소개만 남겨도 충분해요. 매달 혹은 3개월마다 이메일로 추억 이야기를 보내드립니다.
-              </p>
-            </div>
-            <span className="shrink-0 px-6 py-3 rounded-2xl bg-[#E87A5D] text-white font-bold whitespace-nowrap">
-              자세히 보기 →
-            </span>
-          </Link>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            {CELEB_PETS.slice(0, 6).map((c) => (
+              <div key={c.slug} className="reveal">
+                <CelebCard celeb={c} compact />
+              </div>
+            ))}
+          </div>
         </section>
 
         <section aria-labelledby="highlights-heading">

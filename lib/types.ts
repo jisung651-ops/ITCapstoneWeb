@@ -80,22 +80,3 @@ export interface Viewer {
   id: string;
   nickname: string;
 }
-
-export type MemorialFrequency = 'monthly' | 'quarterly';
-
-export interface Memorial {
-  id: string;
-  owner_id: string;
-  name: string;
-  species: string;
-  avatar_url: string;
-  quote: string;
-  bio: string;
-  born_on: string | null;
-  passed_on: string | null;
-  recipient_email: string;
-  frequency: MemorialFrequency;
-  last_sent_at: string | null;
-  unsubscribed_at: string | null;
-  created_at: string;
-}

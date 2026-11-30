@@ -2,6 +2,8 @@ import Link from 'next/link';
 import type { Breed, Level } from '@/lib/breeds';
 import { HEALTH_DISCLAIMER } from '@/lib/guides';
 import { AFFILIATE_DISCLOSURE, shopHref } from '@/lib/affiliate';
+import { celebsByBreed } from '@/lib/celebs';
+import { CelebCard } from './CelebCard';
 
 function LevelDots({ level, label }: { level: Level; label: string }) {
   return (
@@ -24,6 +26,8 @@ interface BreedDetailProps {
 }
 
 export function BreedDetail({ breed, related, basePath, hubHref, hubLabel }: BreedDetailProps) {
+  const celebs = celebsByBreed(breed.slug);
+
   return (
     <article className="max-w-2xl mx-auto">
       <Link href={hubHref} className="text-xs font-bold text-[#C4552E]">
@@ -109,6 +113,19 @@ export function BreedDetail({ breed, related, basePath, hubHref, hubLabel }: Bre
         </ul>
         <p className="mt-4 p-4 rounded-2xl bg-[#F5ECE1] text-xs text-[#6D5344] leading-relaxed">⚠️ {HEALTH_DISCLAIMER}</p>
       </section>
+
+      {celebs.length > 0 && (
+        <section className="mt-8">
+          <h2 className="text-lg font-extrabold text-[#38281F] mb-3 pl-3 border-l-4 border-[#F2C9AF] rounded-l">
+            🌟 이 품종과 함께하는 셀럽
+          </h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {celebs.map((c) => (
+              <CelebCard key={c.slug} celeb={c} compact />
+            ))}
+          </div>
+        </section>
+      )}
 
       <aside className="mt-8 p-5 rounded-3xl bg-white border border-[#EBDCCF]">
         <h2 className="text-sm font-extrabold text-[#38281F] mb-3">🛍️ 함께 보면 좋은 상품</h2>
