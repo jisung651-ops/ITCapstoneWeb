@@ -123,10 +123,10 @@ export default async function Home() {
           <p className="reveal text-[#6D5344] mb-8 sm:mb-10">
             스타들은 어떤 아이와 함께 살까요? 우리 아이와 같은 품종의 셀럽 친구를 찾아보세요.
           </p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {CELEB_PETS.slice(0, 6).map((c) => (
               <div key={c.slug} className="reveal">
-                <CelebCard celeb={c} compact />
+                <CelebCard celeb={c} />
               </div>
             ))}
           </div>

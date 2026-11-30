@@ -71,7 +71,7 @@ export const CELEB_PETS: CelebPet[] = [
     slug: 'taeyeon-zero',
     petName: '제로',
     species: 'dog',
-    emoji: '🩶',
+    emoji: '🐩',
     breedLabel: '푸들 (실버)',
     breedSlugs: ['poodle'],
     celebName: '태연',
@@ -102,7 +102,7 @@ export const CELEB_PETS: CelebPet[] = [
       '행크는 강릉의 유기동물 보호소에서 로제에게 입양됐어요. 입양 후 석 달 가까이 치료를 받고 건강해졌고, 지금은 전용 인스타그램 계정도 있답니다. “사지 말고 입양하세요”의 대표 사례예요.',
     celebInstagram: 'roses_are_rosie',
     petInstagram: 'hank_says_hank',
-    instagramPosts: ['https://www.instagram.com/p/DUzsYwej-g8/', 'https://www.instagram.com/p/C6lkG95uXKI/'],
+    instagramPosts: ['https://www.instagram.com/p/C6lkG95uXKI/', 'https://www.instagram.com/p/DUzsYwej-g8/'],
     sources: [
       { label: '보그 코리아', url: 'https://www.vogue.co.kr/2023/11/28/%eb%a1%9c%ec%a0%9c%ec%99%80-%ed%96%89%ed%81%ac%ec%9d%98-%ec%88%9c%ea%b0%84%eb%93%a4/' },
       { label: '하퍼스 바자', url: 'https://www.harpersbazaar.co.kr/article/1859760' },
