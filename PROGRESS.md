@@ -31,7 +31,7 @@
 
 - **숨어있던 마이그레이션 버그 발견·수정:** 새 프로젝트에 `0001_init.sql`을 돌렸더니 RLS 정책이 있어도 `permission denied for table pets` 에러가 났다. 원인은 `anon`/`authenticated` 역할에 **기본 테이블 권한(GRANT) 자체가 없었던 것** — RLS는 "이미 접근 권한이 있다는 전제 하에 어떤 행을 보여줄지"만 정하는 거라, 그 전 단계가 없으면 막힌다. 옛날 프로젝트는 Supabase가 이걸 자동으로 깔아줬던 것 같은데 새 프로젝트는 아니었다. `0001_init.sql`의 RLS 섹션 맨 앞에 `grant usage on schema public ...` / `grant select, insert, update, delete on all tables in schema public ...`을 명시적으로 추가해서 고쳤다 (새 마이그레이션 파일을 만들 때도 이 패턴을 따라야 함 — `0002_memorial.sql` 참고).
 - **Anonymous 로그인 활성화 확인:** Authentication → Sign In / Providers → Anonymous 토글. 직접 `/auth/v1/signup` 엔드포인트 호출해서 세션 발급·프로필 자동 생성(`handle_new_user` 트리거)까지 확인함.
-- **`.env.local`을 git에 커밋하기로 결정:** 레포가 비공개고, 작업 환경이 학교 공용 PC라 전원 끄면 로컬 파일이 날아가기 때문. `.gitignore`에 `!.env.local` 예외 추가. 안에 든 값은 전부 `NEXT_PUBLIC_` 접두사라 원래 브라우저에 노출되는 값들이고, 비밀 롤 키·DB 비밀번호는 절대 여기 넣지 않기로 함 (따로 보관).
+- **`.env.local`은 git에서 제외 (레포 공개 전환 시 정리):** 로컬 PC와 Vercel 환경변수로만 관리한다. 값은 `.env.example`을 참고해서 채운다. 비밀 롤 키·DB 비밀번호는 절대 코드/레포에 넣지 않는다.
 - **⚠️ 알아둘 것 — 익명 로그인의 한계:** 이메일/비밀번호 같은 "내 계정" 개념이 없어서, **쿠키(세션)가 사라지면 그 전에 등록한 글을 더 이상 수정·삭제 못 한다** (글 자체는 사이트에 남지만 소유권 인식이 끊김). 학교 공용 PC가 꺼지면서 쿠키도 같이 날아가면 매번 새 익명 사용자가 된다. "나중에 계정 연결하기(`linkIdentity`)로 업그레이드" 기능은 아직 안 만들었음 — 실사용자에게 중요해지면 다음에 붙일 것.
 
 ### 로그인을 익명 로그인 하나로 단순화

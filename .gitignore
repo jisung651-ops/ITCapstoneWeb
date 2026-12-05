@@ -30,12 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files — 레포가 비공개고 작업 환경이 학교 공용 PC(전원 끄면 로컬 파일 날아감)라
-# .env.local은 의도적으로 커밋한다. 값 자체도 NEXT_PUBLIC_ 접두사라 어차피 브라우저에 노출됨.
-# 비밀키(서비스 롤, DB 비밀번호)는 절대 여기 넣지 말 것.
+# env files — 값은 로컬/Vercel 환경변수로만 관리하고 커밋하지 않는다.
 .env*
 !.env.example
-!.env.local
 
 # vercel
 .vercel
